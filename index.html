@@ -8,12 +8,12 @@
   <link id="eva-favicon" rel="icon" type="image/png" sizes="64x64" href="assets/favicon-eva02.png?v=1">
   <link id="eva-shortcut-icon" rel="shortcut icon" type="image/png" href="assets/favicon-eva02.png?v=1">
   <link id="eva-apple-icon" rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-eva02.png?v=1">
-  <!-- Authentic EVA Typography: Condensed Military Sans (Oswald / Barlow Condensed) for English NERV/MAGI UI + Noto Serif TC (500/700/900) for Matisse-EB Condensed Mincho across Desktop & Mobile! -->
+  <!-- Authentic Evangelion Typography (per Fonts In Use): Matisse-EB (Noto Serif TC 700/900 condensed) for Kanji + Neue Helvetica / Roboto Condensed / Barlow Condensed for NERV/MAGI English UI! -->
   <!-- Preload local DECISIVE BATTLE.mp3 directly from Zeabur for instant (<0.2s) playback! -->
   <link rel="preload" as="audio" href="assets/decisive-battle.mp3?v=2" type="audio/mpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Roboto+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     @font-face {
       font-family: 'EVA-Matisse-EB';
@@ -24,30 +24,34 @@
     :root {
       --bg: #040508;
       --eva-red: #ef2323;
-      --eva-red-glow: #ff4238;
-      --eva-amber: #ff9410;
+      --eva-red-glow: #ff2418;
+      --eva-amber: #ff8c00;
       --eva-gold: #ffd14c;
       --eva-green: #3ee85c;
       --eva-purple: #8b3cf0;
       --eva-cyan: #00e5ff;
       --serif: 'EVA-Matisse-EB', 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', serif;
-      --eva-en: 'Oswald', 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+      --eva-en: 'Roboto Condensed', 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
     }
 
     * {
       box-sizing: border-box;
-      font-family: var(--serif);
     }
-    /* Authentic Evangelion Typography across HUD & Syllabus Modal (Matisse Heavy Mincho + Condensed NERV Sans) */
-    #hud, #syllabus-modal {
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+    /* Authentic Evangelion Typography: body uses Matisse Mincho; English UI blocks cascade Swiss Condensed Sans cleanly to ALL children! */
+    body, #hud, #syllabus-modal {
       font-family: var(--serif);
       font-weight: 500;
     }
-    #hud .eva-en, #hud .eva-code, #hud .n-id, #hud .n-st, #hud #magi-hdr, #hud #story-tag,
+    #hud .eva-en, #hud .eva-code, #hud .n-id, #hud .n-st, #hud .n-load, #hud #magi-hdr, #hud #story-tag,
+    #hud .magi-sysbar, #hud .magi-metrics, #hud .tr-warn-pill, #hud .tr-sub-code,
     #syllabus-modal .eva-en, #syllabus-modal .modal-eyebrow, #syllabus-modal .day-badge {
       font-family: var(--eva-en);
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 1.2px;
+      font-variant-numeric: tabular-nums;
     }
     html, body {
       margin: 0;
@@ -420,35 +424,78 @@
       gap: 6px;
       white-space: nowrap;
     }
+    /* Authentic Evangelion Anime Alert & Warning Badges (Zero cute icons — pure NERV tension!) */
     .tr-warn-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       font-family: var(--eva-en);
       font-weight: 700;
-      font-size: 11px;
-      letter-spacing: 1.8px;
-      padding: 1px 7px;
+      font-size: 12px;
+      letter-spacing: 2px;
       white-space: nowrap;
-      background: rgba(239, 35, 35, 0.90);
-      color: #fff;
-      border: 1px solid #ffd14c;
-      box-shadow: 0 0 12px rgba(255, 42, 36, 0.72);
+      position: relative;
     }
-    .tr-warn-pill.amber {
-      background: rgba(232, 140, 12, 0.94);
-      color: #08080c;
-      border-color: #ffe082;
-      box-shadow: 0 0 12px rgba(255, 168, 24, 0.72);
+    /* 1) EVA ALERT: Pitch-black box + stark top/bottom neon-yellow/black hazard bars + blazing red 「警報 | ALERT」 */
+    .tr-warn-pill.eva-alert {
+      background-color: #050507;
+      color: #ff1e14;
+      padding: 5px 8px 5px 8px;
+      border: 1px solid #ff1e14;
+      background-image:
+        repeating-linear-gradient(-55deg, #eaff00 0px, #eaff00 4px, #050507 4px, #050507 8px),
+        repeating-linear-gradient(-55deg, #eaff00 0px, #eaff00 4px, #050507 4px, #050507 8px);
+      background-size: 100% 3px, 100% 3px;
+      background-position: top left, bottom left;
+      background-repeat: no-repeat;
+      box-shadow: inset 0 0 0 1px rgba(255, 30, 20, 0.55), 0 0 16px rgba(255, 24, 16, 0.65);
+      text-shadow: 0 0 10px rgba(255, 30, 20, 0.85);
     }
-    .tr-icon {
-      width: 13px;
-      height: 13px;
+    .tr-warn-pill.eva-alert .alert-jp {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      color: #ff1e14;
+      transform: scaleX(0.84);
+      display: inline-block;
+      border-right: 1px solid rgba(255, 30, 20, 0.75);
+      padding-right: 5px;
+      margin-right: 1px;
+    }
+    .tr-warn-pill.eva-alert .alert-en {
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 2.2px;
+      color: #ff2a1e;
+      animation: blinkFast 0.75s step-end infinite;
+    }
+
+    /* 2) EVA WARNING: Authentic Double-Bordered Red Hexagon (▲ / ▼) + cold Helvetica/Condensed red WARNING on pitch black! */
+    .tr-warn-pill.eva-warning {
+      background: #050507;
+      color: #ff2618;
+      padding: 2px 8px 2px 5px;
+      border: 1px solid #ff2618;
+      box-shadow: inset 0 0 0 2px #050507, inset 0 0 0 3px rgba(255, 38, 24, 0.75), 0 0 14px rgba(255, 32, 20, 0.55);
+      text-shadow: 0 0 10px rgba(255, 38, 24, 0.8);
+    }
+    .tr-warn-pill.eva-warning .warn-en {
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 2.2px;
+      color: #ff2618;
+    }
+    .tr-hex-svg {
+      width: 22px;
+      height: 20px;
       flex-shrink: 0;
       display: block;
     }
-    .tr-icon.alert-siren .siren-rays {
-      animation: blinkFast 0.65s step-end infinite;
+    .tr-hex-svg .hex-tri {
+      animation: blinkPulse 0.9s ease-in-out infinite;
     }
     .tr-sub-code {
       font-family: var(--eva-en);
@@ -687,6 +734,7 @@
     }
     .magi-node {
       border: 1px solid var(--eva-red-glow);
+      box-shadow: inset 0 0 0 1px rgba(255, 36, 24, 0.35);
       background: rgba(74, 10, 12, 0.78);
       padding: 3px 3px;
       text-align: center;
@@ -1172,7 +1220,12 @@
         opacity: 0.88;
         transform-origin: top right;
       }
-      .tr-warn-pill { font-size: 9px; padding: 0 5px; letter-spacing: 1px; }
+      .tr-warn-pill.eva-alert { padding: 2px 5px; }
+      .tr-warn-pill.eva-alert .alert-jp { font-size: 10px; padding-right: 4px; }
+      .tr-warn-pill.eva-alert .alert-en { font-size: 9.5px; letter-spacing: 1.4px; }
+      .tr-warn-pill.eva-warning { padding: 1px 5px 1px 3px; }
+      .tr-warn-pill.eva-warning .warn-en { font-size: 9.5px; letter-spacing: 1.4px; }
+      .tr-hex-svg { width: 15px; height: 14px; }
       .tr-sub-code { display: none; }
       .tr-kanji { font-size: 16px; }
 
@@ -2484,19 +2537,19 @@
       elB.textContent = line;
     })();
 
-    // 2) Top-Right EVA Fluorescent-Flicker Lore/Alert Display (distinct Siren icon for ALERT vs Hazard Triangle for WARNING!)
-    const ICON_ALERT_SVG =
-      '<svg class="tr-icon alert-siren" viewBox="0 0 20 20" aria-hidden="true">' +
-      '<path class="siren-rays" d="M10 1.4v2.3M3.9 4l1.7 1.7M16.1 4l-1.7 1.7M1.5 10.2h2.2M16.3 10.2h2.2" stroke="#ffd14c" stroke-width="1.9" stroke-linecap="round"/>' +
-      '<path d="M5.4 14.8v-3.2a4.6 4.6 0 0 1 9.2 0v3.2z" fill="#ffffff" stroke="#ffd14c" stroke-width="1.1"/>' +
-      '<rect x="3.8" y="15.1" width="12.4" height="2.7" rx="0.8" fill="#ffd14c"/>' +
-      '</svg>';
-    const ICON_WARNING_SVG =
-      '<svg class="tr-icon" viewBox="0 0 20 20" aria-hidden="true">' +
-      '<path d="M10 2.1 18.3 17.1H1.7L10 2.1Z" fill="#08080c" stroke="#08080c" stroke-width="1.1" stroke-linejoin="round"/>' +
-      '<path d="M10 7.1v4.7" stroke="#ffd14c" stroke-width="2.1" stroke-linecap="round"/>' +
-      '<circle cx="10" cy="14.5" r="1.2" fill="#ffd14c"/>' +
-      '</svg>';
+    // 2) Top-Right EVA Fluorescent-Flicker Lore/Alert Display
+    //    Authentic Evangelion Anime UI:
+    //      - ALERT:   Yellow/black hazard stripes + stark pitch-black red double-border 「警報 | ALERT」
+    //      - WARNING: Double-bordered red Hexagon (with ▲ / ▼ inner red triangles) + Helvetica/Condensed red WARNING
+    const EVA_ALERT_HTML =
+      '<span class="alert-jp">警報</span><span class="alert-en">ALERT</span>';
+    const EVA_WARNING_HTML =
+      '<svg class="tr-hex-svg" viewBox="0 0 26 24" aria-hidden="true">' +
+      '<polygon points="7,1 19,1 25,12 19,23 7,23 1,12" fill="#050507" stroke="#ff2216" stroke-width="1.4"/>' +
+      '<polygon points="8.3,3.2 17.7,3.2 22.5,12 17.7,20.8 8.3,20.8 3.5,12" fill="none" stroke="#ff2216" stroke-width="0.95"/>' +
+      '<polygon class="hex-tri" points="13,5.2 16.4,10.2 9.6,10.2" fill="#ff2216"/>' +
+      '<polygon class="hex-tri" points="13,18.8 16.4,13.8 9.6,13.8" fill="#ff2216"/>' +
+      '</svg><span class="warn-en">WARNING</span>';
 
     const TOPRIGHT_EVA_ALERTS = [
       { kind: 'ALERT',   amber: false, code: 'MAGI // PROMPT INJECTION',    text: '使徒發動提示詞注入攻擊・精神污染！' },
@@ -2557,9 +2610,9 @@
       window.addEventListener('resize', fitTopRightAlert);
 
       function applyEntry(entry) {
-        const iconSvg = entry.amber ? ICON_WARNING_SVG : ICON_ALERT_SVG;
-        pill.innerHTML = `${iconSvg}<span>${entry.kind}</span>`;
-        pill.className = 'tr-warn-pill' + (entry.amber ? ' amber' : '');
+        const isWarn = entry.kind === 'WARNING';
+        pill.innerHTML = isWarn ? EVA_WARNING_HTML : EVA_ALERT_HTML;
+        pill.className = 'tr-warn-pill ' + (isWarn ? 'eva-warning' : 'eva-alert');
         code.textContent = entry.code;
         kanji.textContent = entry.text;
         fitTopRightAlert();
