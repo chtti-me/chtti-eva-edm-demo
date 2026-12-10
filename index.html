@@ -2539,7 +2539,7 @@
     evaGreenRim.position.set(0.35, 1.65, 3.25);
     scene.add(evaGreenRim);
 
-    // Berserk Aura Ring around Unit-01
+    // Berserk Aura Ring around Unit-01's launch pad
     const evaAuraMat = new THREE.MeshBasicMaterial({
       color: 0x3ee85c, transparent: true, opacity: 0.0, side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending, depthWrite: false
@@ -2548,12 +2548,106 @@
     evaAuraRing.rotation.x = -Math.PI / 2; evaAuraRing.position.y = 0.13;
     evaUnit01Group.add(evaAuraRing);
 
+    // =====================================================================
+    // 4.3B AWAKENED EVANGELION UNIT-01 ANGELIC HALO (神之領域・天使光環!)
+    //      Appears & blazes above Unit-01's horned crown when Berserk Mode activates!
+    // =====================================================================
+    function makeAngelicHaloTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      const cx = 256, cy = 256;
+      g.clearRect(0, 0, 512, 512);
+
+      // Soft warm golden-rose celestial corona around ring radius ~115px
+      const corona = g.createRadialGradient(cx, cy, 48, cx, cy, 246);
+      corona.addColorStop(0.00, 'rgba(255, 245, 210, 0.00)');
+      corona.addColorStop(0.28, 'rgba(255, 226, 150, 0.22)');
+      corona.addColorStop(0.42, 'rgba(255, 250, 228, 0.88)');
+      corona.addColorStop(0.47, 'rgba(255, 255, 250, 1.00)');
+      corona.addColorStop(0.53, 'rgba(255, 210, 108, 0.82)');
+      corona.addColorStop(0.68, 'rgba(255, 130, 56, 0.26)');
+      corona.addColorStop(0.85, 'rgba(255, 76, 38, 0.08)');
+      corona.addColorStop(1.00, 'rgba(0, 0, 0, 0.00)');
+      g.fillStyle = corona;
+      g.beginPath(); g.arc(cx, cy, 246, 0, Math.PI * 2); g.fill();
+
+      // Subtle 16-ray angelic starburst filaments radiating from the halo ring
+      g.save();
+      g.translate(cx, cy);
+      for (let i = 0; i < 16; i++) {
+        g.rotate(Math.PI / 8);
+        const rayGrad = g.createLinearGradient(0, -108, 0, -238);
+        rayGrad.addColorStop(0, 'rgba(255, 252, 232, 0.34)');
+        rayGrad.addColorStop(0.45, 'rgba(255, 206, 112, 0.14)');
+        rayGrad.addColorStop(1, 'rgba(255, 140, 60, 0)');
+        g.fillStyle = rayGrad;
+        g.beginPath();
+        g.moveTo(-4, -108); g.lineTo(4, -108); g.lineTo(1.2, -238); g.lineTo(-1.2, -238);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    const evaHaloGroup = new THREE.Group();
+    evaHaloGroup.position.set(0.0, 3.72, 0.06);
+    evaHaloGroup.rotation.x = -0.14; // Gently tilted so the radiant halo reads gloriously from front camera!
+    evaHaloGroup.visible = false;
+    evaUnit01Group.add(evaHaloGroup);
+
+    const haloCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xfffef4, transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const haloCoreRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.026, 16, 64), haloCoreMat);
+    haloCoreRing.rotation.x = Math.PI / 2;
+    evaHaloGroup.add(haloCoreRing);
+
+    const haloGoldMat = new THREE.MeshBasicMaterial({
+      color: 0xffd15c, transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const haloGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.015, 12, 64), haloGoldMat);
+    haloGoldRing.rotation.x = Math.PI / 2;
+    evaHaloGroup.add(haloGoldRing);
+
+    const haloOuterMat = new THREE.MeshBasicMaterial({
+      color: 0xff9244, transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const haloOuterRing = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.009, 10, 64), haloOuterMat);
+    haloOuterRing.rotation.x = Math.PI / 2;
+    evaHaloGroup.add(haloOuterRing);
+
+    const haloGlowMat = new THREE.MeshBasicMaterial({
+      map: makeAngelicHaloTexture(), transparent: true, opacity: 0.0,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const haloGlowDisc = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 3.15), haloGlowMat);
+    haloGlowDisc.rotation.x = Math.PI / 2;
+    evaHaloGroup.add(haloGlowDisc);
+
+    // Overhead divine golden-white light pouring down from the Angelic Halo onto Unit-01's head & pylons!
+    const evaHaloLight = new THREE.PointLight(0xffe7aa, 0.0, 12, 1.5);
+    evaHaloLight.position.set(0, 0.15, 0);
+    evaHaloGroup.add(evaHaloLight);
+
+    let evaHaloAlpha = 0.0;
     let evaUnit01Model = null;
+    let evaMixer = null;
+    let evaIdleAction = null;
+    let evaBerserkAction = null;
+    let evaHeadBone = null;
+    const tmpHeadWorld = new THREE.Vector3();
+
     if (typeof THREE.GLTFLoader === 'function') {
       const gltfLoader = new THREE.GLTFLoader();
       const glbBase = location.pathname.includes('/web/') ? '../assets/' : 'assets/';
       gltfLoader.load(
-        glbBase + 'eva-unit01.glb?v=2',
+        glbBase + 'eva-unit01.glb?v=3',
         (gltf) => {
           const mdl = gltf.scene;
           // Auto-normalize ANY Evangelion Unit-01 GLB to exact hero scale & ground feet on launch pad!
@@ -2570,13 +2664,31 @@
             if (child.isMesh) {
               child.castShadow = true;
               child.receiveShadow = true;
+              child.frustumCulled = false; // Prevent skinned mesh culling during dynamic combat poses!
               if (child.material && child.material.envMapIntensity !== undefined) {
                 child.material.envMapIntensity = 1.65;
               }
             }
           });
+          evaHeadBone = mdl.getObjectByName('Head') || null;
           evaUnit01Model = mdl;
           evaUnit01Group.add(mdl);
+
+          // Live Skeletal Animation Mixer (CombatIdle <-> BerserkAwaken cross-fade!)
+          if (gltf.animations && gltf.animations.length > 0 && typeof THREE.AnimationMixer === 'function') {
+            evaMixer = new THREE.AnimationMixer(mdl);
+            const idleClip = gltf.animations.find(c => c.name === 'CombatIdle') || gltf.animations[0];
+            const berserkClip = gltf.animations.find(c => c.name === 'BerserkAwaken') || gltf.animations[1] || idleClip;
+            evaIdleAction = evaMixer.clipAction(idleClip);
+            evaBerserkAction = evaMixer.clipAction(berserkClip);
+            evaIdleAction.setLoop(THREE.LoopRepeat, Infinity);
+            evaBerserkAction.setLoop(THREE.LoopRepeat, Infinity);
+            if (berserkMode) {
+              evaBerserkAction.play();
+            } else {
+              evaIdleAction.play();
+            }
+          }
           renderer.shadowMap.needsUpdate = true;
         },
         undefined,
@@ -2988,6 +3100,11 @@
         dustMat.color.setHex(0x3ee85c);
         document.getElementById('pill-c2').textContent = '★ 初號機暴走！A.T. 絕對領域全展開！';
         document.getElementById('pill-c2').className = 't-line green';
+        // Smoothly cross-fade Unit-01 skeleton from CombatIdle -> Awakened Berserk pose!
+        if (evaIdleAction && evaBerserkAction && evaBerserkAction !== evaIdleAction) {
+          evaBerserkAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          evaIdleAction.crossFadeTo(evaBerserkAction, 0.45, true);
+        }
         // Immediately surge sync rate into 201~400% flashing bright red on Berserk!
         setSyncRate(280 + Math.floor(Math.random() * 121));
       } else {
@@ -3000,6 +3117,11 @@
         dustMat.color.setHex(0xff8c24);
         document.getElementById('pill-c2').textContent = '▲ [C2] 雷天使型 AI 使徒・雷射轟擊中';
         document.getElementById('pill-c2').className = 't-line';
+        // Smoothly cross-fade Unit-01 skeleton back to CombatIdle!
+        if (evaIdleAction && evaBerserkAction && evaBerserkAction !== evaIdleAction) {
+          evaIdleAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          evaBerserkAction.crossFadeTo(evaIdleAction, 0.55, true);
+        }
       }
       applyAct(currentAct);
     }
@@ -3739,12 +3861,46 @@
       scanRing.position.y = -0.25 + Math.sin(elapsed * 2.6) * 0.72;
       scanRing.rotation.z = elapsed * 1.4;
 
-      // Animate Evangelion Unit-01 Hero GLB (combat breathing + Berserk aura surge!)
-      if (evaUnit01Model) {
+      // Animate Live Skeletal Evangelion Unit-01 GLB (THREE.AnimationMixer!) + Awakened Angelic Halo!
+      if (evaMixer) {
+        evaMixer.update(dt);
+      } else if (evaUnit01Model) {
         const breathFreq = berserkMode ? 4.4 : 2.1;
         evaUnit01Group.position.y = -1.40 + Math.sin(elapsed * breathFreq) * (berserkMode ? 0.045 : 0.02);
-        evaUnit01Group.rotation.y = -0.82 + Math.sin(elapsed * 0.9) * (berserkMode ? 0.09 : 0.04);
       }
+
+      // Smoothly ignite/dissolve the Awakened Angelic Halo above Unit-01's head!
+      const haloTarget = berserkMode ? 1.0 : 0.0;
+      evaHaloAlpha += (haloTarget - evaHaloAlpha) * (1 - Math.exp(-3.8 * dt));
+      if (evaHaloAlpha > 0.008) {
+        evaHaloGroup.visible = true;
+        // Dynamically float right above Unit-01's animated Head bone!
+        if (evaHeadBone) {
+          evaHeadBone.getWorldPosition(tmpHeadWorld);
+          evaUnit01Group.worldToLocal(tmpHeadWorld);
+          evaHaloGroup.position.set(
+            tmpHeadWorld.x,
+            tmpHeadWorld.y + 0.72 + Math.sin(elapsed * 2.6) * 0.055,
+            tmpHeadWorld.z + 0.04
+          );
+        } else {
+          evaHaloGroup.position.y = 3.72 + Math.sin(elapsed * 2.6) * 0.055;
+        }
+        const haloPulse = 0.96 + 0.06 * Math.sin(elapsed * 5.2);
+        const expandScale = (0.35 + 0.65 * evaHaloAlpha) * haloPulse;
+        evaHaloGroup.scale.setScalar(expandScale);
+        haloGlowDisc.rotation.z = elapsed * 0.55;
+        haloOuterRing.rotation.z = -elapsed * 0.85;
+        haloCoreMat.opacity = 0.96 * evaHaloAlpha;
+        haloGoldMat.opacity = 0.88 * evaHaloAlpha;
+        haloOuterMat.opacity = 0.58 * evaHaloAlpha * (0.75 + 0.25 * Math.sin(elapsed * 7.0));
+        haloGlowMat.opacity = 0.92 * evaHaloAlpha;
+        evaHaloLight.intensity = 34.0 * evaHaloAlpha * (0.9 + 0.1 * Math.sin(elapsed * 9.0));
+      } else {
+        evaHaloGroup.visible = false;
+        evaHaloLight.intensity = 0;
+      }
+
       evaAuraMat.opacity += ((berserkMode ? 0.42 : 0.0) - evaAuraMat.opacity) * (1 - Math.exp(-4.5 * dt));
       if (evaAuraMat.opacity > 0.01) {
         const as = 1.0 + 0.16 * Math.sin(elapsed * 6.5);
