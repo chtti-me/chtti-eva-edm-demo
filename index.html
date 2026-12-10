@@ -2440,10 +2440,13 @@
     padRing.rotation.x = Math.PI / 2; padRing.position.y = 0.11;
     evaUnit01Group.add(padRing);
 
-    // Dedicated Hero Rim Spotlight on Unit-01 (surges electric neon-green in Berserk Mode!)
-    const evaHeroLight = new THREE.PointLight(0xa86bff, 20, 14, 1.5);
-    evaHeroLight.position.set(2.45, 1.95, 3.95);
+    // Dedicated Hero Rim + Key Spotlights on Unit-01 (surges electric neon-green in Berserk Mode!)
+    const evaHeroLight = new THREE.PointLight(0xd4b8ff, 26, 15, 1.45);
+    evaHeroLight.position.set(2.55, 2.25, 4.15);
     scene.add(evaHeroLight);
+    const evaGreenRim = new THREE.PointLight(0x3ee85c, 12, 10, 1.6);
+    evaGreenRim.position.set(0.35, 1.65, 3.25);
+    scene.add(evaGreenRim);
 
     // Berserk Aura Ring around Unit-01
     const evaAuraMat = new THREE.MeshBasicMaterial({
@@ -2459,7 +2462,7 @@
       const gltfLoader = new THREE.GLTFLoader();
       const glbBase = location.pathname.includes('/web/') ? '../assets/' : 'assets/';
       gltfLoader.load(
-        glbBase + 'eva-unit01.glb?v=1',
+        glbBase + 'eva-unit01.glb?v=2',
         (gltf) => {
           const mdl = gltf.scene;
           // Auto-normalize ANY Evangelion Unit-01 GLB to exact hero scale & ground feet on launch pad!
@@ -2468,7 +2471,7 @@
           const center = new THREE.Vector3();
           box.getSize(size);
           box.getCenter(center);
-          const targetHeight = 3.18;
+          const targetHeight = 3.38;
           const sc = targetHeight / Math.max(0.001, size.y);
           mdl.scale.setScalar(sc);
           mdl.position.set(-center.x * sc, 0.10 - box.min.y * sc, -center.z * sc);
@@ -2477,7 +2480,7 @@
               child.castShadow = true;
               child.receiveShadow = true;
               if (child.material && child.material.envMapIntensity !== undefined) {
-                child.material.envMapIntensity = 1.35;
+                child.material.envMapIntensity = 1.65;
               }
             }
           });
@@ -2888,7 +2891,8 @@
         alertLight.color.setHex(0x8b3cf0);
         unit01Light.intensity = 4.2;
         evaHeroLight.color.setHex(0x3ee85c);
-        evaHeroLight.intensity = 28;
+        evaHeroLight.intensity = 34;
+        evaGreenRim.intensity = 24;
         atRings.forEach(r => r.material.emissive.setHex(0x28ff4c));
         dustMat.color.setHex(0x3ee85c);
         document.getElementById('pill-c2').textContent = '★ 初號機暴走！A.T. 絕對領域全展開！';
@@ -2898,8 +2902,9 @@
       } else {
         alertLight.color.setHex(0xff1e18);
         unit01Light.intensity = 1.6;
-        evaHeroLight.color.setHex(0x9b5cff);
-        evaHeroLight.intensity = 16;
+        evaHeroLight.color.setHex(0xd4b8ff);
+        evaHeroLight.intensity = 26;
+        evaGreenRim.intensity = 12;
         atRings.forEach(r => r.material.emissive.setHex(0xff6e00));
         dustMat.color.setHex(0xff8c24);
         document.getElementById('pill-c2').textContent = '▲ [C2] 雷天使型 AI 使徒・雷射轟擊中';
