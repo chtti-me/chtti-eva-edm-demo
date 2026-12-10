@@ -1357,10 +1357,10 @@
           <text x="94" y="132" fill="#fca5a5" font-size="11" text-anchor="middle">COMPROMISED</text>
         </g>
 
-        <g id="boot-magi-grn3">
-          <polygon points="188,96 266,76 344,96 344,142 188,142" fill="#0f381b" stroke="#3ee85c" stroke-width="2.5"/>
-          <text x="266" y="114" fill="#3ee85c" font-size="15" text-anchor="middle">QA-AGENT-3</text>
-          <text x="266" y="132" fill="#86efac" font-size="11" text-anchor="middle">RESISTING</text>
+        <g id="boot-magi-grn3" class="boot-neon-node">
+          <polygon id="boot-grn3-poly" points="188,96 266,76 344,96 344,142 188,142" fill="#0f381b" stroke="#3ee85c" stroke-width="2.5"/>
+          <text id="boot-grn3-title" x="266" y="114" fill="#3ee85c" font-size="15" text-anchor="middle">QA-AGENT-3</text>
+          <text id="boot-grn3-status" x="266" y="132" fill="#86efac" font-size="11" text-anchor="middle">RESISTING</text>
         </g>
       </svg>
 
@@ -3382,6 +3382,118 @@
       }
       startNeonInstability(red1, 900, 2800);
       startNeonInstability(red2, 2100, 5200);
+
+      // 1B) QA-AGENT-3 Last-Defender Struggle Engine (Green RESISTING <-> Amber WARNING <-> Brief Red COMPROMISED!)
+      (function startQaAgent3Struggle() {
+        const g3 = document.getElementById('boot-magi-grn3');
+        const poly = document.getElementById('boot-grn3-poly');
+        const title = document.getElementById('boot-grn3-title');
+        const status = document.getElementById('boot-grn3-status');
+        if (!g3 || !poly || !title || !status) return;
+
+        const THEMES = {
+          green: {
+            fill: '#0f381b', stroke: '#3ee85c', tFill: '#3ee85c', sFill: '#86efac',
+            label: 'RESISTING', glow: 'drop-shadow(0 0 10px rgba(62, 232, 92, 0.72))'
+          },
+          amber: {
+            fill: '#473006', stroke: '#ffbb1c', tFill: '#ffd24d', sFill: '#fde68a',
+            label: 'WARNING', glow: 'drop-shadow(0 0 14px rgba(255, 187, 28, 0.92))'
+          },
+          red: {
+            fill: '#520a0a', stroke: '#ff382e', tFill: '#ff5a50', sFill: '#fca5a5',
+            label: 'COMPROMISED', glow: 'drop-shadow(0 0 18px rgba(255, 42, 34, 0.98))'
+          }
+        };
+
+        function paintState(stateKey, op, extraFilter) {
+          const th = THEMES[stateKey];
+          poly.setAttribute('fill', th.fill);
+          poly.setAttribute('stroke', th.stroke);
+          title.setAttribute('fill', th.tFill);
+          status.setAttribute('fill', th.sFill);
+          status.textContent = th.label;
+          g3.style.opacity = String(op);
+          g3.style.filter = extraFilter ? `${th.glow} ${extraFilter}` : th.glow;
+        }
+        paintState('green', 1);
+
+        function runSequence(seq) {
+          let i = 0;
+          function step() {
+            if (launched) return;
+            if (i >= seq.length) {
+              // Crisp heroic recovery back to steady emerald RESISTING!
+              paintState('green', 1, 'brightness(1.35)');
+              setTimeout(() => {
+                if (!launched) paintState('green', 1);
+                scheduleNextStruggle();
+              }, 110);
+              return;
+            }
+            const s = seq[i++];
+            paintState(s.st, s.op, s.fx || '');
+            const jitter = Math.round((Math.random() - 0.5) * 32);
+            setTimeout(step, Math.max(28, s.ms + jitter));
+          }
+          step();
+        }
+
+        function scheduleNextStruggle() {
+          if (launched) return;
+          // Restrained high-entropy Poisson spacing (4.2s ~ 21s, mean ~9.8s — zero cyclic rhythm!)
+          const waitMs = organicDelayMs(4200, 9800, 21000);
+          setTimeout(() => {
+            if (launched) return;
+            const r = Math.random();
+            if (r < 0.34) {
+              // Pattern A: Green neon voltage strain flicker (holding the line!)
+              runSequence([
+                { st: 'green', op: 0.25, ms: 65,  fx: 'brightness(0.55)' },
+                { st: 'green', op: 1.00, ms: 75,  fx: 'brightness(1.30)' },
+                { st: 'green', op: 0.14, ms: 90,  fx: 'brightness(0.42)' },
+                { st: 'green', op: 0.92, ms: 120 }
+              ]);
+            } else if (r < 0.66) {
+              // Pattern B: Sudden Amber WARNING flare under attack, then pushes back to Green!
+              runSequence([
+                { st: 'green', op: 0.22, ms: 55 },
+                { st: 'amber', op: 1.00, ms: 260, fx: 'brightness(1.25)' },
+                { st: 'amber', op: 0.28, ms: 65 },
+                { st: 'amber', op: 0.96, ms: 420 + Math.random() * 480 },
+                { st: 'amber', op: 0.18, ms: 60 },
+                { st: 'green', op: 0.52, ms: 70 }
+              ]);
+            } else {
+              // Pattern C: Heart-stopping escalation — Green -> Amber WARNING -> Red COMPROMISED -> Heroic Green Recovery!
+              runSequence([
+                { st: 'green', op: 0.20, ms: 55 },
+                { st: 'amber', op: 1.00, ms: 240, fx: 'brightness(1.22)' },
+                { st: 'amber', op: 0.16, ms: 65 },
+                { st: 'red',   op: 1.00, ms: 160, fx: 'brightness(1.45)' },
+                { st: 'red',   op: 0.14, ms: 75 },
+                { st: 'red',   op: 0.98, ms: 380 + Math.random() * 520 },
+                { st: 'red',   op: 0.22, ms: 60 },
+                { st: 'amber', op: 0.88, ms: 130 },
+                { st: 'green', op: 0.28, ms: 60 }
+              ]);
+            }
+          }, waitMs);
+        }
+
+        // First subtle tension glimpse after an organic 3.2s ~ 8.5s delay
+        setTimeout(() => {
+          if (launched) return;
+          runSequence([
+            { st: 'green', op: 0.22, ms: 60 },
+            { st: 'amber', op: 1.00, ms: 280, fx: 'brightness(1.20)' },
+            { st: 'amber', op: 0.20, ms: 65 },
+            { st: 'red',   op: 1.00, ms: 460, fx: 'brightness(1.38)' },
+            { st: 'red',   op: 0.18, ms: 65 },
+            { st: 'amber', op: 0.85, ms: 120 }
+          ]);
+        }, organicDelayMs(3200, 5800, 9500));
+      })();
 
       // 2) Rare Whole-Screen Jolt / Shake — STRICT MINIMUM >= 60 SECONDS (60s ~ 180s Poisson!)
       function scheduleScreenShake() {
