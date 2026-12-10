@@ -1648,6 +1648,7 @@
       }
     ];
 
+    let launched = false;
     let currentAct = 0;
     let berserkMode = false;
     let actTimer = 0;
@@ -3219,13 +3220,13 @@
         }
       }
 
-      function scheduleNoiseBurst() {
+      function scheduleNoiseBurst(isFirst) {
         if (launched) return;
-        const waitMs = 1700 + Math.random() * 3600;
+        const waitMs = isFirst ? (900 + Math.random() * 900) : (1600 + Math.random() * 3200);
         setTimeout(() => {
           if (launched) return;
-          const endAt = performance.now() + 180 + Math.random() * 380;
-          if (noiseCanvas) noiseCanvas.style.opacity = (0.36 + Math.random() * 0.28).toFixed(2);
+          const endAt = performance.now() + 240 + Math.random() * 420;
+          if (noiseCanvas) noiseCanvas.style.opacity = (0.48 + Math.random() * 0.28).toFixed(2);
           function burstStep() {
             if (launched) return;
             if (performance.now() < endAt) {
@@ -3236,38 +3237,38 @@
                 noiseCtx.clearRect(0, 0, noiseCanvas.width, noiseCanvas.height);
                 noiseCanvas.style.opacity = '0.05';
               }
-              scheduleNoiseBurst();
+              scheduleNoiseBurst(false);
             }
           }
           burstStep();
         }, waitMs);
       }
-      scheduleNoiseBurst();
+      scheduleNoiseBurst(true);
 
       // 3) Random Whole-Screen Jolt / Glitch Shake (independent random timer)
-      function scheduleScreenShake() {
+      function scheduleScreenShake(isFirst) {
         if (launched || !bootCenter) return;
-        const waitMs = 2100 + Math.random() * 3900;
+        const waitMs = isFirst ? (1300 + Math.random() * 1100) : (1800 + Math.random() * 3400);
         setTimeout(() => {
           if (launched) return;
-          const endAt = performance.now() + 150 + Math.random() * 290;
+          const endAt = performance.now() + 180 + Math.random() * 320;
           function shakeStep() {
             if (launched) return;
             if (performance.now() < endAt) {
-              const jx = (Math.random() - 0.5) * 14;
-              const jy = (Math.random() - 0.5) * 7;
-              const sk = Math.random() < 0.35 ? (Math.random() - 0.5) * 5.2 : 0;
+              const jx = (Math.random() - 0.5) * 18;
+              const jy = (Math.random() - 0.5) * 9;
+              const sk = Math.random() < 0.42 ? (Math.random() - 0.5) * 6.0 : 0;
               bootCenter.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px) skewX(${sk.toFixed(2)}deg)`;
-              setTimeout(shakeStep, 34);
+              setTimeout(shakeStep, 32);
             } else {
               bootCenter.style.transform = '';
-              scheduleScreenShake();
+              scheduleScreenShake(false);
             }
           }
           shakeStep();
         }, waitMs);
       }
-      scheduleScreenShake();
+      scheduleScreenShake(true);
 
       // 4) Random Vintage 1990s CRT Monitor Scanline Roll + Bad Reception / Sync-Loss!
       const SIGNAL_MSGS = [
@@ -3276,19 +3277,19 @@
         'MAGI VIDEO LINK // WEAK SIGNAL',
         'CRT SYNC DROP // PATTERN: RED'
       ];
-      function scheduleCrtSignalDrop() {
+      function scheduleCrtSignalDrop(isFirst) {
         if (launched) return;
-        const waitMs = 2600 + Math.random() * 4400;
+        const waitMs = isFirst ? (1900 + Math.random() * 1300) : (2500 + Math.random() * 3800);
         setTimeout(() => {
           if (launched) return;
-          const durMs = 460 + Math.random() * 780;
+          const durMs = 520 + Math.random() * 820;
           const startAt = performance.now();
           if (crtScan) crtScan.classList.add('bad-signal');
           if (sigTag) {
             sigTag.textContent = SIGNAL_MSGS[Math.floor(Math.random() * SIGNAL_MSGS.length)];
             sigTag.classList.add('on');
           }
-          if (rollBar) rollBar.style.opacity = '0.92';
+          if (rollBar) rollBar.style.opacity = '0.95';
 
           function signalStep(now) {
             if (launched) {
@@ -3305,12 +3306,12 @@
               if (rollBar) rollBar.style.transform = `translateY(${(pass * 124).toFixed(1)}vh)`;
               // Retro RGB chromatic split + unstable phosphor contrast flicker
               if (bootCenter) {
-                const split = 2.0 + Math.random() * 3.8;
-                const bright = (0.76 + Math.random() * 0.44).toFixed(2);
-                const cont = (1.08 + Math.random() * 0.34).toFixed(2);
+                const split = 2.4 + Math.random() * 4.2;
+                const bright = (0.74 + Math.random() * 0.46).toFixed(2);
+                const cont = (1.10 + Math.random() * 0.36).toFixed(2);
                 bootCenter.style.filter =
-                  `drop-shadow(-${split.toFixed(1)}px 0 0 rgba(255, 36, 36, 0.72)) ` +
-                  `drop-shadow(${split.toFixed(1)}px 0 0 rgba(0, 229, 255, 0.58)) ` +
+                  `drop-shadow(-${split.toFixed(1)}px 0 0 rgba(255, 36, 36, 0.78)) ` +
+                  `drop-shadow(${split.toFixed(1)}px 0 0 rgba(0, 229, 255, 0.62)) ` +
                   `brightness(${bright}) contrast(${cont})`;
               }
               if (sigTag) sigTag.style.opacity = Math.random() < 0.72 ? '1' : '0.18';
@@ -3320,13 +3321,13 @@
               if (sigTag) { sigTag.classList.remove('on'); sigTag.style.opacity = ''; }
               if (rollBar) { rollBar.style.opacity = '0'; rollBar.style.transform = 'translateY(0)'; }
               if (bootCenter) bootCenter.style.filter = '';
-              scheduleCrtSignalDrop();
+              scheduleCrtSignalDrop(false);
             }
           }
           requestAnimationFrame(signalStep);
         }, waitMs);
       }
-      scheduleCrtSignalDrop();
+      scheduleCrtSignalDrop(true);
     })();
 
     // =====================================================================
@@ -3750,7 +3751,6 @@
       }
     }
 
-    let launched = false;
     function launchCommandCenter() {
       launched = true;
       document.getElementById('boot-splash').classList.add('hidden');
