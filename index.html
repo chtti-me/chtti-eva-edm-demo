@@ -265,6 +265,98 @@
       letter-spacing: 1px;
     }
 
+    /* Boot Splash Retro CRT Monitor Scanlines, Static Noise & Bad Reception FX */
+    #boot-splash {
+      overflow: hidden;
+    }
+    #boot-splash .boot-center {
+      position: relative;
+      z-index: 52;
+      will-change: transform, filter;
+    }
+    .boot-neon-node {
+      will-change: opacity, filter;
+    }
+    #boot-noise-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 62;
+      pointer-events: none;
+      opacity: 0.05;
+      mix-blend-mode: screen;
+      image-rendering: pixelated;
+    }
+    #boot-crt-scanlines {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.24) 0px,
+          rgba(0, 0, 0, 0.24) 1px,
+          rgba(255, 255, 255, 0.015) 1px,
+          rgba(255, 255, 255, 0.015) 3px
+        ),
+        radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.62) 100%);
+      transition: opacity 0.08s linear;
+    }
+    #boot-crt-scanlines.bad-signal {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0.52) 0px,
+          rgba(0, 0, 0, 0.52) 2px,
+          rgba(255, 58, 42, 0.09) 2px,
+          rgba(255, 58, 42, 0.09) 4px
+        ),
+        radial-gradient(ellipse at center, transparent 44%, rgba(0, 0, 0, 0.78) 100%);
+    }
+    #boot-crt-rollbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 14vh;
+      top: -18vh;
+      z-index: 61;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(255, 72, 54, 0.14) 24%,
+        rgba(255, 240, 225, 0.26) 48%,
+        rgba(0, 229, 255, 0.16) 62%,
+        rgba(0, 0, 0, 0.45) 78%,
+        transparent 100%
+      );
+      will-change: transform, opacity;
+    }
+    #boot-signal-tag {
+      position: absolute;
+      top: 22px;
+      right: 18px;
+      z-index: 63;
+      pointer-events: none;
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: clamp(11px, 1.5vw, 15px);
+      letter-spacing: 2px;
+      color: #ff4238;
+      background: rgba(12, 4, 6, 0.84);
+      border: 1px solid rgba(255, 66, 56, 0.75);
+      padding: 3px 9px;
+      text-shadow: 0 0 10px rgba(255, 50, 40, 0.9);
+      opacity: 0;
+      transition: opacity 0.06s linear;
+    }
+    #boot-signal-tag.on {
+      opacity: 1;
+    }
+
     /* ==================== MAIN HUD LAYER ==================== */
     #hud {
       position: fixed;
@@ -1251,8 +1343,12 @@
 
   <!-- ==================== 1. EVA BOOT SPLASH (PLAYS DECISIVE BATTLE MP3 IMMEDIATELY!) ==================== -->
   <div id="boot-splash">
+    <div id="boot-crt-scanlines" aria-hidden="true"></div>
+    <div id="boot-crt-rollbar" aria-hidden="true"></div>
+    <canvas id="boot-noise-canvas" aria-hidden="true"></canvas>
+    <div id="boot-signal-tag" aria-hidden="true">CH-03 // NO SYNC // SIGNAL LOST</div>
     <div class="hazard-bar"></div>
-    <div class="boot-center">
+    <div class="boot-center" id="boot-center">
       <div class="boot-alert">▲ EMERGENCY // PATTERN: RED // CB2BBP002 ▲</div>
       <div class="boot-kanji" id="boot-kanji">使徒、<span id="boot-kanji-verb">襲來</span></div>
       <div class="boot-sub">
@@ -1261,17 +1357,23 @@
       </div>
 
       <svg class="boot-magi-svg" viewBox="0 0 360 150" xmlns="http://www.w3.org/2000/svg">
-        <polygon points="120,8 240,8 240,56 180,74 120,56" fill="#520a0a" stroke="#ff382e" stroke-width="2.5"/>
-        <text x="180" y="34" fill="#ff5a50" font-size="15" text-anchor="middle">RED-TEAM-1</text>
-        <text x="180" y="53" fill="#fca5a5" font-size="11" text-anchor="middle">COMPROMISED</text>
+        <g id="boot-magi-red1" class="boot-neon-node">
+          <polygon points="120,8 240,8 240,56 180,74 120,56" fill="#520a0a" stroke="#ff382e" stroke-width="2.5"/>
+          <text x="180" y="34" fill="#ff5a50" font-size="15" text-anchor="middle">RED-TEAM-1</text>
+          <text x="180" y="53" fill="#fca5a5" font-size="11" text-anchor="middle">COMPROMISED</text>
+        </g>
 
-        <polygon points="16,96 94,76 172,96 172,142 16,142" fill="#520a0a" stroke="#ff382e" stroke-width="2.5"/>
-        <text x="94" y="114" fill="#ff5a50" font-size="15" text-anchor="middle">CODING-2</text>
-        <text x="94" y="132" fill="#fca5a5" font-size="11" text-anchor="middle">COMPROMISED</text>
+        <g id="boot-magi-red2" class="boot-neon-node">
+          <polygon points="16,96 94,76 172,96 172,142 16,142" fill="#520a0a" stroke="#ff382e" stroke-width="2.5"/>
+          <text x="94" y="114" fill="#ff5a50" font-size="15" text-anchor="middle">CODING-2</text>
+          <text x="94" y="132" fill="#fca5a5" font-size="11" text-anchor="middle">COMPROMISED</text>
+        </g>
 
-        <polygon points="188,96 266,76 344,96 344,142 188,142" fill="#0f381b" stroke="#3ee85c" stroke-width="2.5"/>
-        <text x="266" y="114" fill="#3ee85c" font-size="15" text-anchor="middle">QA-AGENT-3</text>
-        <text x="266" y="132" fill="#86efac" font-size="11" text-anchor="middle">RESISTING</text>
+        <g id="boot-magi-grn3">
+          <polygon points="188,96 266,76 344,96 344,142 188,142" fill="#0f381b" stroke="#3ee85c" stroke-width="2.5"/>
+          <text x="266" y="114" fill="#3ee85c" font-size="15" text-anchor="middle">QA-AGENT-3</text>
+          <text x="266" y="132" fill="#86efac" font-size="11" text-anchor="middle">RESISTING</text>
+        </g>
       </svg>
 
       <div class="boot-course">
@@ -3005,6 +3107,226 @@
       }
 
       setTimeout(runFluorescentSwap, 10000);
+    })();
+
+    // =====================================================================
+    // 6.4B BOOT SPLASH NEON POWER-INSTABILITY (RED-TEAM-1 & CODING-2)
+    //      + RANDOM FULL-SCREEN ANALOG NOISE + RANDOM SCREEN SHAKE
+    //      + RANDOM 1990s CRT SCANLINE / BAD-RECEPTION SIGNAL LOSS!
+    // =====================================================================
+    (function startBootCrtDisturbanceEngine() {
+      const bootSplash = document.getElementById('boot-splash');
+      const bootCenter = document.getElementById('boot-center');
+      const red1 = document.getElementById('boot-magi-red1');
+      const red2 = document.getElementById('boot-magi-red2');
+      const noiseCanvas = document.getElementById('boot-noise-canvas');
+      const noiseCtx = noiseCanvas ? noiseCanvas.getContext('2d') : null;
+      const crtScan = document.getElementById('boot-crt-scanlines');
+      const rollBar = document.getElementById('boot-crt-rollbar');
+      const sigTag = document.getElementById('boot-signal-tag');
+
+      // 1) Independent Neon-Tube Voltage Instability on RED-TEAM-1 & CODING-2
+      function startNeonInstability(el, initialDelay) {
+        if (!el) return;
+        const GLOW_ON = 'drop-shadow(0 0 11px rgba(255, 44, 36, 0.92))';
+        const GLOW_SURGE = 'drop-shadow(0 0 22px rgba(255, 118, 92, 1)) brightness(1.55)';
+        const GLOW_DIM = 'drop-shadow(0 0 2px rgba(120, 14, 12, 0.35)) brightness(0.55)';
+
+        function flickerLoop(sputtersLeft) {
+          if (launched) return;
+          if (sputtersLeft > 0) {
+            const r = Math.random();
+            if (sputtersLeft % 2 === 1) {
+              // Brownout drop or momentary dead-tube blackout!
+              const dead = r < 0.36;
+              el.style.opacity = dead ? (0.06 + Math.random() * 0.08).toFixed(2) : (0.22 + Math.random() * 0.28).toFixed(2);
+              el.style.filter = dead ? 'brightness(0.32)' : GLOW_DIM;
+              const ms = dead ? (55 + Math.random() * 140) : (26 + Math.random() * 64);
+              setTimeout(() => flickerLoop(sputtersLeft - 1), ms);
+            } else {
+              // High-voltage ballast re-ignition spike!
+              const surge = r < 0.55;
+              el.style.opacity = '1';
+              el.style.filter = surge ? GLOW_SURGE : GLOW_ON;
+              const ms = 28 + Math.random() * 72;
+              setTimeout(() => flickerLoop(sputtersLeft - 1), ms);
+            }
+            return;
+          }
+          // Briefly lit with subtle neon voltage micro-hum before next unpredictable sputter
+          el.style.opacity = (0.88 + Math.random() * 0.12).toFixed(2);
+          el.style.filter = GLOW_ON;
+          const p = Math.random();
+          let waitMs, bursts;
+          if (p < 0.42) {
+            // Erratic multi-sputter dying neon tube
+            waitMs = 320 + Math.random() * 980;
+            bursts = 2 * (2 + Math.floor(Math.random() * 4)) - 1;
+          } else if (p < 0.78) {
+            // Single sharp voltage dip
+            waitMs = 450 + Math.random() * 1350;
+            bursts = 1;
+          } else {
+            // Longer tense hold before sudden heavy brownout
+            waitMs = 1400 + Math.random() * 1700;
+            bursts = 5;
+          }
+          setTimeout(() => flickerLoop(bursts), waitMs);
+        }
+        setTimeout(() => flickerLoop(3), initialDelay);
+      }
+      startNeonInstability(red1, 240);
+      startNeonInstability(red2, 680);
+
+      // 2) Full-Screen Random CRT Analog Static Noise Bursts (independent random timer)
+      function syncBootNoiseSize() {
+        if (!noiseCanvas) return;
+        const w = Math.min(240, Math.max(120, Math.round(window.innerWidth / 6)));
+        const h = Math.min(180, Math.max(90, Math.round(window.innerHeight / 6)));
+        noiseCanvas.width = w;
+        noiseCanvas.height = h;
+      }
+      syncBootNoiseSize();
+      window.addEventListener('resize', () => { if (!launched) syncBootNoiseSize(); });
+
+      function drawStaticFrame(heavy) {
+        if (!noiseCtx || !noiseCanvas || launched) return;
+        const nw = noiseCanvas.width;
+        const nh = noiseCanvas.height;
+        const img = noiseCtx.createImageData(nw, nh);
+        const d = img.data;
+        const density = heavy ? 0.56 : 0.14;
+        for (let i = 0; i < d.length; i += 4) {
+          if (Math.random() < density) {
+            const v = 110 + Math.floor(Math.random() * 145);
+            const tint = Math.random();
+            d[i]     = tint < 0.35 ? 255 : v;
+            d[i + 1] = tint < 0.35 ? Math.floor(v * 0.35) : (tint < 0.50 ? Math.floor(v * 0.8) : v);
+            d[i + 2] = tint < 0.35 ? Math.floor(v * 0.30) : (tint > 0.85 ? 255 : v);
+            d[i + 3] = heavy ? (120 + Math.floor(Math.random() * 135)) : (50 + Math.floor(Math.random() * 65));
+          }
+        }
+        noiseCtx.putImageData(img, 0, 0);
+        // Jagged horizontal RF interference tear bands
+        const tearCount = heavy ? (3 + Math.floor(Math.random() * 5)) : 1;
+        for (let t = 0; t < tearCount; t++) {
+          const ty = Math.floor(Math.random() * nh);
+          const th = 1 + Math.floor(Math.random() * (heavy ? 5 : 2));
+          noiseCtx.fillStyle = t % 2 === 0
+            ? 'rgba(255, 62, 48, 0.58)'
+            : (t % 3 === 0 ? 'rgba(0, 229, 255, 0.44)' : 'rgba(255, 248, 235, 0.50)');
+          noiseCtx.fillRect(0, ty, nw, th);
+        }
+      }
+
+      function scheduleNoiseBurst() {
+        if (launched) return;
+        const waitMs = 1700 + Math.random() * 3600;
+        setTimeout(() => {
+          if (launched) return;
+          const endAt = performance.now() + 180 + Math.random() * 380;
+          if (noiseCanvas) noiseCanvas.style.opacity = (0.36 + Math.random() * 0.28).toFixed(2);
+          function burstStep() {
+            if (launched) return;
+            if (performance.now() < endAt) {
+              drawStaticFrame(true);
+              setTimeout(burstStep, 42);
+            } else {
+              if (noiseCtx && noiseCanvas) {
+                noiseCtx.clearRect(0, 0, noiseCanvas.width, noiseCanvas.height);
+                noiseCanvas.style.opacity = '0.05';
+              }
+              scheduleNoiseBurst();
+            }
+          }
+          burstStep();
+        }, waitMs);
+      }
+      scheduleNoiseBurst();
+
+      // 3) Random Whole-Screen Jolt / Glitch Shake (independent random timer)
+      function scheduleScreenShake() {
+        if (launched || !bootCenter) return;
+        const waitMs = 2100 + Math.random() * 3900;
+        setTimeout(() => {
+          if (launched) return;
+          const endAt = performance.now() + 150 + Math.random() * 290;
+          function shakeStep() {
+            if (launched) return;
+            if (performance.now() < endAt) {
+              const jx = (Math.random() - 0.5) * 14;
+              const jy = (Math.random() - 0.5) * 7;
+              const sk = Math.random() < 0.35 ? (Math.random() - 0.5) * 5.2 : 0;
+              bootCenter.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px) skewX(${sk.toFixed(2)}deg)`;
+              setTimeout(shakeStep, 34);
+            } else {
+              bootCenter.style.transform = '';
+              scheduleScreenShake();
+            }
+          }
+          shakeStep();
+        }, waitMs);
+      }
+      scheduleScreenShake();
+
+      // 4) Random Vintage 1990s CRT Monitor Scanline Roll + Bad Reception / Sync-Loss!
+      const SIGNAL_MSGS = [
+        'CH-03 // NO SYNC // SIGNAL LOST',
+        'V-HOLD ERR // RF INTERFERENCE',
+        'MAGI VIDEO LINK // WEAK SIGNAL',
+        'CRT SYNC DROP // PATTERN: RED'
+      ];
+      function scheduleCrtSignalDrop() {
+        if (launched) return;
+        const waitMs = 2600 + Math.random() * 4400;
+        setTimeout(() => {
+          if (launched) return;
+          const durMs = 460 + Math.random() * 780;
+          const startAt = performance.now();
+          if (crtScan) crtScan.classList.add('bad-signal');
+          if (sigTag) {
+            sigTag.textContent = SIGNAL_MSGS[Math.floor(Math.random() * SIGNAL_MSGS.length)];
+            sigTag.classList.add('on');
+          }
+          if (rollBar) rollBar.style.opacity = '0.92';
+
+          function signalStep(now) {
+            if (launched) {
+              if (crtScan) crtScan.classList.remove('bad-signal');
+              if (sigTag) sigTag.classList.remove('on');
+              if (rollBar) rollBar.style.opacity = '0';
+              if (bootCenter) bootCenter.style.filter = '';
+              return;
+            }
+            const t = (now - startAt) / durMs;
+            if (t < 1) {
+              // Rolling thick CRT retrace hum-bar sweeping top-to-bottom (1~2 passes)
+              const pass = (t * 1.45) % 1.0;
+              if (rollBar) rollBar.style.transform = `translateY(${(pass * 124).toFixed(1)}vh)`;
+              // Retro RGB chromatic split + unstable phosphor contrast flicker
+              if (bootCenter) {
+                const split = 2.0 + Math.random() * 3.8;
+                const bright = (0.76 + Math.random() * 0.44).toFixed(2);
+                const cont = (1.08 + Math.random() * 0.34).toFixed(2);
+                bootCenter.style.filter =
+                  `drop-shadow(-${split.toFixed(1)}px 0 0 rgba(255, 36, 36, 0.72)) ` +
+                  `drop-shadow(${split.toFixed(1)}px 0 0 rgba(0, 229, 255, 0.58)) ` +
+                  `brightness(${bright}) contrast(${cont})`;
+              }
+              if (sigTag) sigTag.style.opacity = Math.random() < 0.72 ? '1' : '0.18';
+              requestAnimationFrame(signalStep);
+            } else {
+              if (crtScan) crtScan.classList.remove('bad-signal');
+              if (sigTag) { sigTag.classList.remove('on'); sigTag.style.opacity = ''; }
+              if (rollBar) { rollBar.style.opacity = '0'; rollBar.style.transform = 'translateY(0)'; }
+              if (bootCenter) bootCenter.style.filter = '';
+              scheduleCrtSignalDrop();
+            }
+          }
+          requestAnimationFrame(signalStep);
+        }, waitMs);
+      }
+      scheduleCrtSignalDrop();
     })();
 
     // =====================================================================
