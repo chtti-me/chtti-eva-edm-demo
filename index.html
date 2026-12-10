@@ -2598,16 +2598,17 @@
     }
 
     const evaHaloGroup = new THREE.Group();
-    evaHaloGroup.position.set(0.0, 3.72, 0.06);
-    evaHaloGroup.rotation.x = -0.14; // Gently tilted so the radiant halo reads gloriously from front camera!
+    evaHaloGroup.position.set(0.0, 3.15, 0.04);
+    evaHaloGroup.rotation.x = -0.16; // Gently tilted so the crisp anime halo reads cleanly from front camera!
     evaHaloGroup.visible = false;
     evaUnit01Group.add(evaHaloGroup);
 
+    // Anime-accurate Rebuild 2.22 Awakened Unit-01 Halo: slightly wider than Unit-01's horned crown!
     const haloCoreMat = new THREE.MeshBasicMaterial({
       color: 0xfffef4, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloCoreRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.026, 16, 64), haloCoreMat);
+    const haloCoreRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.015, 16, 64), haloCoreMat);
     haloCoreRing.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloCoreRing);
 
@@ -2615,7 +2616,7 @@
       color: 0xffd15c, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.015, 12, 64), haloGoldMat);
+    const haloGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.010, 12, 64), haloGoldMat);
     haloGoldRing.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloGoldRing);
 
@@ -2623,7 +2624,7 @@
       color: 0xff9244, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloOuterRing = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.009, 10, 64), haloOuterMat);
+    const haloOuterRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.006, 10, 64), haloOuterMat);
     haloOuterRing.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloOuterRing);
 
@@ -2631,38 +2632,38 @@
       map: makeAngelicHaloTexture(), transparent: true, opacity: 0.0,
       side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloGlowDisc = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 3.15), haloGlowMat);
+    const haloGlowDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 1.08), haloGlowMat);
     haloGlowDisc.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloGlowDisc);
 
     // Overhead divine golden-white light pouring down from the Angelic Halo onto Unit-01's head & pylons!
-    const evaHaloLight = new THREE.PointLight(0xffe7aa, 0.0, 12, 1.5);
-    evaHaloLight.position.set(0, 0.15, 0);
+    const evaHaloLight = new THREE.PointLight(0xffe7aa, 0.0, 9, 1.6);
+    evaHaloLight.position.set(0, 0.10, 0);
     evaHaloGroup.add(evaHaloLight);
 
     // =====================================================================
-    // 4.3C SPEAR OF LONGINUS (朗基努斯之槍) — Sculpted Crimson Double-Helix
-    //      & Twin-Forked Crescent Prongs held in Unit-01's Right Hand aiming at Ramiel!
+    // 4.3C SPEAR OF LONGINUS (朗基努斯之槍) — Bold Luminous Crimson Double-Helix
+    //      & Twin-Forked Crescent Prongs gripped in Unit-01's camera-facing hand aiming at Ramiel!
     // =====================================================================
     const matLonginus = new THREE.MeshStandardMaterial({
-      color: 0xc40e1c,
-      metalness: 0.86,
-      roughness: 0.20,
-      emissive: 0x5c050c,
-      emissiveIntensity: 0.95
+      color: 0xf0162c,
+      metalness: 0.36,
+      roughness: 0.24,
+      emissive: 0xd80e20,
+      emissiveIntensity: 1.45
     });
     const matLonginusGlow = new THREE.MeshStandardMaterial({
-      color: 0xff2834,
-      metalness: 0.55,
-      roughness: 0.18,
-      emissive: 0xff1620,
-      emissiveIntensity: 1.55
+      color: 0xff3b46,
+      metalness: 0.25,
+      roughness: 0.16,
+      emissive: 0xff1c28,
+      emissiveIntensity: 2.15
     });
 
     function buildSpearOfLonginus() {
       const grp = new THREE.Group();
-      // Local +Y is spear axis: y=0 is right-hand grip, y=-2.15 rear tail spike, y=+3.35 twin razor tips!
-      const yMin = -1.95, ySplit = 1.28, yForkEnd = 2.55;
+      // Local +Y is spear axis: y=0 is hand grip, y=-1.95 rear tail spike, y=+3.55 twin razor tips!
+      const yMin = -1.90, ySplit = 1.25, yForkEnd = 2.55;
       const steps = 68;
 
       [-1, 1].forEach((side) => {
@@ -2672,60 +2673,61 @@
           const y = yMin + u * (yForkEnd - yMin);
           let x = 0, z = 0;
           if (y < ySplit) {
-            // Intertwined crimson double-helix DNA shaft (~5.5 twists, tapering cleanly at rear)
+            // Bold intertwined crimson double-helix DNA shaft (~5 twists, tapering cleanly at rear)
             const tShaft = (y - yMin) / (ySplit - yMin);
-            const angle = tShaft * Math.PI * 11.0 + (side > 0 ? 0 : Math.PI);
-            // Smooth rear needle taper + snug grip waist around y=0
-            const taperRear = Math.min(1.0, tShaft * 4.5);
-            const r = 0.044 * taperRear * (0.86 + 0.14 * Math.sin(tShaft * Math.PI));
+            const angle = tShaft * Math.PI * 10.0 + (side > 0 ? 0 : Math.PI);
+            const taperRear = Math.min(1.0, tShaft * 4.2);
+            const r = 0.068 * taperRear * (0.86 + 0.14 * Math.sin(tShaft * Math.PI));
             x = Math.cos(angle) * r;
             z = Math.sin(angle) * r;
           } else {
-            // Iconic Evangelion lyre-arch split into twin parallel razor prongs!
+            // Iconic Evangelion lyre-arch split into bold twin parallel razor prongs!
             const tFork = (y - ySplit) / (yForkEnd - ySplit);
-            const easeOut = 1 - Math.pow(1 - tFork, 2.4);
-            // Graceful outward bow peaking at ±0.21 then settling to parallel ±0.165
-            const bow = Math.sin(tFork * Math.PI) * 0.055;
-            x = side * (0.042 + easeOut * 0.128 + bow);
-            // Smoothly flatten z helix twist to 0 in the twin-blade plane!
-            const remAngle = Math.PI * 11.0 + (side > 0 ? 0 : Math.PI);
-            z = Math.sin(remAngle) * 0.044 * Math.max(0, 1 - tFork * 3.0);
+            const easeOut = 1 - Math.pow(1 - tFork, 2.3);
+            const bow = Math.sin(tFork * Math.PI) * 0.075;
+            x = side * (0.064 + easeOut * 0.175 + bow);
+            const remAngle = Math.PI * 10.0 + (side > 0 ? 0 : Math.PI);
+            z = Math.sin(remAngle) * 0.068 * Math.max(0, 1 - tFork * 3.0);
           }
           pts.push(new THREE.Vector3(x, y, z));
         }
         const curve = new THREE.CatmullRomCurve3(pts);
-        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.032, 10, false), matLonginus);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.052, 10, false), matLonginus);
         tube.castShadow = true;
+        tube.frustumCulled = false;
         grp.add(tube);
 
-        // Razor-sharp elongated crimson spear-blade tip extending each twin prong!
-        const tipCone = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.92, 8), matLonginusGlow);
-        tipCone.position.set(side * 0.164, yForkEnd + 0.44, 0);
-        tipCone.rotation.z = side * 0.025; // Subtle predatory inward sweep at very tip
+        // Razor-sharp elongated glowing crimson spear-blade tip extending each twin prong!
+        const tipCone = new THREE.Mesh(new THREE.ConeGeometry(0.058, 1.05, 8), matLonginusGlow);
+        tipCone.position.set(side * 0.238, yForkEnd + 0.50, 0);
+        tipCone.rotation.z = side * 0.028;
+        tipCone.frustumCulled = false;
         grp.add(tipCone);
       });
 
       // Rear sharp counter-spike cone closing the double-helix tail!
-      const tailSpike = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.48, 8), matLonginus);
-      tailSpike.position.set(0, yMin - 0.22, 0);
+      const tailSpike = new THREE.Mesh(new THREE.ConeGeometry(0.054, 0.56, 8), matLonginus);
+      tailSpike.position.set(0, yMin - 0.26, 0);
       tailSpike.rotation.x = Math.PI;
+      tailSpike.frustumCulled = false;
       grp.add(tailSpike);
 
-      // Subtle glowing crimson core vein running between the twin prongs at the fork junction
-      const forkCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 1), matLonginusGlow);
-      forkCore.scale.set(0.75, 1.9, 0.75);
-      forkCore.position.set(0, ySplit + 0.08, 0);
+      // Glowing crimson energy node at the twin-prong fork junction
+      const forkCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.088, 1), matLonginusGlow);
+      forkCore.scale.set(0.85, 1.9, 0.85);
+      forkCore.position.set(0, ySplit + 0.10, 0);
+      forkCore.frustumCulled = false;
       grp.add(forkCore);
 
       return grp;
     }
 
     const longinusGroup = buildSpearOfLonginus();
-    longinusGroup.visible = false; // Shown once Unit-01 GLB & Hand_R bone load!
+    longinusGroup.visible = true;
     scene.add(longinusGroup);
 
-    const longinusTipLight = new THREE.PointLight(0xff1e24, 3.0, 9, 1.6);
-    longinusTipLight.position.set(0, 2.95, 0);
+    const longinusTipLight = new THREE.PointLight(0xff1e24, 6.5, 11, 1.5);
+    longinusTipLight.position.set(0, 3.0, 0);
     longinusGroup.add(longinusTipLight);
 
     let evaHaloAlpha = 0.0;
@@ -2734,18 +2736,19 @@
     let evaIdleAction = null;
     let evaBerserkAction = null;
     let evaHeadBone = null;
-    let evaRightHandBone = null;
+    let evaSpearHandBone = null;
     const tmpHeadWorld = new THREE.Vector3();
     const tmpHandWorld = new THREE.Vector3();
     const tmpSpearDir = new THREE.Vector3();
     const SPEAR_UP = new THREE.Vector3(0, 1, 0);
-    const spearRollQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.55);
+    // Roll so the iconic twin-pronged fork flares flat and fully visible toward the viewer!
+    const spearRollQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.18);
 
     if (typeof THREE.GLTFLoader === 'function') {
       const gltfLoader = new THREE.GLTFLoader();
       const glbBase = location.pathname.includes('/web/') ? '../assets/' : 'assets/';
       gltfLoader.load(
-        glbBase + 'eva-unit01.glb?v=3',
+        glbBase + 'eva-unit01.glb?v=4',
         (gltf) => {
           const mdl = gltf.scene;
           // Auto-normalize ANY Evangelion Unit-01 GLB to exact hero scale & ground feet on launch pad!
@@ -2769,7 +2772,8 @@
             }
           });
           evaHeadBone = mdl.getObjectByName('Head') || null;
-          evaRightHandBone = mdl.getObjectByName('Hand_R') || null;
+          // Attach Spear of Longinus to Hand_L (camera-facing near hand when facing left toward Ramiel -> 100% unobstructed!)
+          evaSpearHandBone = mdl.getObjectByName('Hand_L') || mdl.getObjectByName('Hand_R') || null;
           longinusGroup.visible = true;
           evaUnit01Model = mdl;
           evaUnit01Group.add(mdl);
@@ -4081,53 +4085,53 @@
         evaUnit01Group.position.y = -1.40 + Math.sin(elapsed * breathFreq) * (berserkMode ? 0.045 : 0.02);
       }
 
-      // Track Spear of Longinus directly in Unit-01's animated Right Hand (Hand_R),
-      // aiming its twin crimson prongs straight at the hovering Ramiel AI Angel!
+      // Track Spear of Longinus directly in Unit-01's camera-facing animated hand (Hand_L),
+      // aiming its bold crimson twin-pronged fork cleanly upward-forward straight at Ramiel!
       if (longinusGroup.visible) {
-        if (evaRightHandBone) {
-          evaRightHandBone.getWorldPosition(tmpHandWorld);
+        if (evaSpearHandBone) {
+          evaSpearHandBone.getWorldPosition(tmpHandWorld);
         } else {
-          tmpHandWorld.set(evaUnit01Group.position.x - 0.35, evaUnit01Group.position.y + 1.85, evaUnit01Group.position.z - 0.25);
+          tmpHandWorld.set(evaUnit01Group.position.x - 0.15, evaUnit01Group.position.y + 1.85, evaUnit01Group.position.z + 0.35);
         }
         tmpSpearDir.subVectors(angelGroup.position, tmpHandWorld).normalize();
-        // Slight heroic upward lift + living sway during combat / Berserk Awakening
-        tmpSpearDir.y += (berserkMode ? 0.14 : 0.04) + Math.sin(elapsed * 2.1) * 0.015;
+        // Elevated heroic aiming angle so the twin crimson prongs shine clearly above the A.T. Field!
+        tmpSpearDir.y += (berserkMode ? 0.16 : 0.08) + Math.sin(elapsed * 2.1) * 0.015;
         tmpSpearDir.normalize();
-        longinusGroup.position.copy(tmpHandWorld).addScaledVector(tmpSpearDir, 0.06);
+        longinusGroup.position.copy(tmpHandWorld).addScaledVector(tmpSpearDir, 0.18);
         longinusGroup.quaternion.setFromUnitVectors(SPEAR_UP, tmpSpearDir).multiply(spearRollQuat);
-        // Blaze crimson energy along the Spear of Longinus during Berserk Mode!
-        matLonginus.emissiveIntensity = berserkMode ? (1.85 + 0.55 * Math.sin(elapsed * 8.0)) : 0.95;
-        matLonginusGlow.emissiveIntensity = berserkMode ? (3.2 + 0.8 * Math.sin(elapsed * 10.0)) : 1.55;
-        longinusTipLight.intensity = berserkMode ? (18.0 + 4.0 * Math.sin(elapsed * 9.0)) : 3.2;
+        // Blaze scarlet-crimson energy along the Spear of Longinus during Berserk Mode!
+        matLonginus.emissiveIntensity = berserkMode ? (2.6 + 0.6 * Math.sin(elapsed * 8.0)) : 1.45;
+        matLonginusGlow.emissiveIntensity = berserkMode ? (3.8 + 0.9 * Math.sin(elapsed * 10.0)) : 2.15;
+        longinusTipLight.intensity = berserkMode ? (22.0 + 5.0 * Math.sin(elapsed * 9.0)) : 6.5;
       }
 
-      // Smoothly ignite/dissolve the Awakened Angelic Halo above Unit-01's head!
+      // Smoothly ignite/dissolve the Anime-Accurate Awakened Angelic Halo right above Unit-01's head!
       const haloTarget = berserkMode ? 1.0 : 0.0;
       evaHaloAlpha += (haloTarget - evaHaloAlpha) * (1 - Math.exp(-3.8 * dt));
       if (evaHaloAlpha > 0.008) {
         evaHaloGroup.visible = true;
-        // Dynamically float right above Unit-01's animated Head bone!
+        // Dynamically float right above Unit-01's animated Head bone (+0.36 hugging the horned crown!)
         if (evaHeadBone) {
           evaHeadBone.getWorldPosition(tmpHeadWorld);
           evaUnit01Group.worldToLocal(tmpHeadWorld);
           evaHaloGroup.position.set(
             tmpHeadWorld.x,
-            tmpHeadWorld.y + 0.72 + Math.sin(elapsed * 2.6) * 0.055,
-            tmpHeadWorld.z + 0.04
+            tmpHeadWorld.y + 0.36 + Math.sin(elapsed * 2.6) * 0.035,
+            tmpHeadWorld.z + 0.02
           );
         } else {
-          evaHaloGroup.position.y = 3.72 + Math.sin(elapsed * 2.6) * 0.055;
+          evaHaloGroup.position.y = 3.15 + Math.sin(elapsed * 2.6) * 0.035;
         }
-        const haloPulse = 0.96 + 0.06 * Math.sin(elapsed * 5.2);
+        const haloPulse = 0.96 + 0.05 * Math.sin(elapsed * 5.2);
         const expandScale = (0.35 + 0.65 * evaHaloAlpha) * haloPulse;
         evaHaloGroup.scale.setScalar(expandScale);
         haloGlowDisc.rotation.z = elapsed * 0.55;
         haloOuterRing.rotation.z = -elapsed * 0.85;
         haloCoreMat.opacity = 0.96 * evaHaloAlpha;
-        haloGoldMat.opacity = 0.88 * evaHaloAlpha;
-        haloOuterMat.opacity = 0.58 * evaHaloAlpha * (0.75 + 0.25 * Math.sin(elapsed * 7.0));
-        haloGlowMat.opacity = 0.92 * evaHaloAlpha;
-        evaHaloLight.intensity = 34.0 * evaHaloAlpha * (0.9 + 0.1 * Math.sin(elapsed * 9.0));
+        haloGoldMat.opacity = 0.86 * evaHaloAlpha;
+        haloOuterMat.opacity = 0.52 * evaHaloAlpha * (0.75 + 0.25 * Math.sin(elapsed * 7.0));
+        haloGlowMat.opacity = 0.88 * evaHaloAlpha;
+        evaHaloLight.intensity = 22.0 * evaHaloAlpha * (0.9 + 0.1 * Math.sin(elapsed * 9.0));
       } else {
         evaHaloGroup.visible = false;
         evaHaloLight.intensity = 0;
