@@ -421,22 +421,34 @@
       white-space: nowrap;
     }
     .tr-warn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-family: var(--eva-en);
       font-weight: 700;
       font-size: 11px;
       letter-spacing: 1.8px;
       padding: 1px 7px;
       white-space: nowrap;
-      background: rgba(239, 35, 35, 0.88);
+      background: rgba(239, 35, 35, 0.90);
       color: #fff;
       border: 1px solid #ffd14c;
       box-shadow: 0 0 12px rgba(255, 42, 36, 0.72);
     }
     .tr-warn-pill.amber {
-      background: rgba(217, 119, 6, 0.9);
+      background: rgba(232, 140, 12, 0.94);
       color: #08080c;
       border-color: #ffe082;
       box-shadow: 0 0 12px rgba(255, 168, 24, 0.72);
+    }
+    .tr-icon {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      display: block;
+    }
+    .tr-icon.alert-siren .siren-rays {
+      animation: blinkFast 0.65s step-end infinite;
     }
     .tr-sub-code {
       font-family: var(--eva-en);
@@ -1256,7 +1268,7 @@
     <!-- Top-Right EVA Fluorescent-Flicker Tactical Lore Display (above Registration Box) -->
     <div id="eva-topright-alert" aria-live="polite">
       <div class="tr-badge-row">
-        <span class="tr-warn-pill" id="tr-warn-pill">⚠️ ALERT</span>
+        <span class="tr-warn-pill" id="tr-warn-pill">ALERT</span>
         <span class="tr-sub-code" id="tr-sub-code">NERW // TERMINAL DOGMA</span>
       </div>
       <div class="tr-kanji" id="tr-kanji">AI使徒突破加密演算法 A.T.力場！</div>
@@ -2472,22 +2484,35 @@
       elB.textContent = line;
     })();
 
-    // 2) Top-Right EVA Fluorescent-Flicker Lore/Alert Display (above Registration Box)
+    // 2) Top-Right EVA Fluorescent-Flicker Lore/Alert Display (distinct Siren icon for ALERT vs Hazard Triangle for WARNING!)
+    const ICON_ALERT_SVG =
+      '<svg class="tr-icon alert-siren" viewBox="0 0 20 20" aria-hidden="true">' +
+      '<path class="siren-rays" d="M10 1.4v2.3M3.9 4l1.7 1.7M16.1 4l-1.7 1.7M1.5 10.2h2.2M16.3 10.2h2.2" stroke="#ffd14c" stroke-width="1.9" stroke-linecap="round"/>' +
+      '<path d="M5.4 14.8v-3.2a4.6 4.6 0 0 1 9.2 0v3.2z" fill="#ffffff" stroke="#ffd14c" stroke-width="1.1"/>' +
+      '<rect x="3.8" y="15.1" width="12.4" height="2.7" rx="0.8" fill="#ffd14c"/>' +
+      '</svg>';
+    const ICON_WARNING_SVG =
+      '<svg class="tr-icon" viewBox="0 0 20 20" aria-hidden="true">' +
+      '<path d="M10 2.1 18.3 17.1H1.7L10 2.1Z" fill="#08080c" stroke="#08080c" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M10 7.1v4.7" stroke="#ffd14c" stroke-width="2.1" stroke-linecap="round"/>' +
+      '<circle cx="10" cy="14.5" r="1.2" fill="#ffd14c"/>' +
+      '</svg>';
+
     const TOPRIGHT_EVA_ALERTS = [
-      { badge: '⚠️ ALERT',   amber: false, code: 'MAGI // PROMPT INJECTION',  text: '使徒發動提示詞注入攻擊・精神污染！' },
-      { badge: '⚠️ WARNING', amber: true,  code: 'A.T. FIELD // CRYPTO BREACH', text: 'AI使徒突破加密演算法 A.T.力場！' },
-      { badge: '⚠️ ALERT',   amber: false, code: 'PATTERN: BLUE // AI SWARM', text: 'AI自動化攻擊・使徒來襲！' },
-      { badge: '⚠️ WARNING', amber: true,  code: 'NERW // TERMINAL DOGMA',    text: '使徒突破最終教條區！' },
-      { badge: '⚠️ ALERT',   amber: false, code: 'ZERO TRUST // LOCKDOWN',    text: '零信任原則・重啟不能！' },
-      { badge: '⚠️ WARNING', amber: true,  code: 'WEAPON // LONGINUS',        text: '朗基努斯之槍・強制貫穿防壁！' },
-      { badge: '⚠️ ALERT',   amber: false, code: 'COUNTER // PROG KNIFE',     text: '高振動粒子刀・切斷異常連線！' },
-      { badge: '⚠️ ALERT',   amber: false, code: 'EVA-01 // SYNC 400%',       text: '初號機暴走！' },
-      { badge: '⚠️ WARNING', amber: true,  code: 'IMPACT // CRITICAL',        text: '第四次衝擊？！' },
-      { badge: '⚠️ ALERT',   amber: false, code: 'PROJECT // CB2BBP002',      text: '人類資安補完計畫・啟動！' },
-      { badge: '⚠️ WARNING', amber: true,  code: 'EVA-01 // A.T. FULL OPEN',  text: '初號機・絕對領域展開！' },
-      { badge: '⚠️ ALERT',   amber: false, code: 'N2 MINE // INEFFECTIVE',    text: 'N2機關加密無效！心之障壁被破！' },
-      { badge: '⚠️ WARNING', amber: true,  code: 'TOKYO-3 // EMERGENCY',      text: '使徒來襲！侵入第三新東京市最終教條區！' },
-      { badge: '⚠️ ALERT',   amber: false, code: 'MAGI SYSTEM // COMPROMISED', text: '⚠️ Warning！MAGI 決議遭入侵！' }
+      { kind: 'ALERT',   amber: false, code: 'MAGI // PROMPT INJECTION',    text: '使徒發動提示詞注入攻擊・精神污染！' },
+      { kind: 'WARNING', amber: true,  code: 'A.T. FIELD // CRYPTO BREACH', text: 'AI使徒突破加密演算法 A.T.力場！' },
+      { kind: 'ALERT',   amber: false, code: 'PATTERN: BLUE // AI SWARM',   text: 'AI自動化攻擊・使徒來襲！' },
+      { kind: 'WARNING', amber: true,  code: 'NERW // TERMINAL DOGMA',      text: '使徒突破最終教條區！' },
+      { kind: 'ALERT',   amber: false, code: 'ZERO TRUST // LOCKDOWN',      text: '零信任原則・重啟不能！' },
+      { kind: 'WARNING', amber: true,  code: 'WEAPON // LONGINUS',          text: '朗基努斯之槍・強制貫穿防壁！' },
+      { kind: 'ALERT',   amber: false, code: 'COUNTER // PROG KNIFE',       text: '高振動粒子刀・切斷異常連線！' },
+      { kind: 'ALERT',   amber: false, code: 'EVA-01 // SYNC 400%',         text: '初號機暴走！' },
+      { kind: 'WARNING', amber: true,  code: 'IMPACT // CRITICAL',          text: '第四次衝擊？！' },
+      { kind: 'ALERT',   amber: false, code: 'PROJECT // CB2BBP002',        text: '人類資安補完計畫・啟動！' },
+      { kind: 'WARNING', amber: true,  code: 'EVA-01 // A.T. FULL OPEN',    text: '初號機・絕對領域展開！' },
+      { kind: 'ALERT',   amber: false, code: 'N2 MINE // INEFFECTIVE',      text: 'N2機關加密無效！心之障壁被破！' },
+      { kind: 'WARNING', amber: true,  code: 'TOKYO-3 // EMERGENCY',        text: '使徒來襲！侵入第三新東京市最終教條區！' },
+      { kind: 'ALERT',   amber: false, code: 'MAGI SYSTEM // COMPROMISED',  text: 'MAGI 決議系統遭入侵！' }
     ];
     (function startTopRightEvaLore() {
       const box = document.getElementById('eva-topright-alert');
@@ -2532,7 +2557,8 @@
       window.addEventListener('resize', fitTopRightAlert);
 
       function applyEntry(entry) {
-        pill.textContent = entry.badge;
+        const iconSvg = entry.amber ? ICON_WARNING_SVG : ICON_ALERT_SVG;
+        pill.innerHTML = `${iconSvg}<span>${entry.kind}</span>`;
         pill.className = 'tr-warn-pill' + (entry.amber ? ' amber' : '');
         code.textContent = entry.code;
         kanji.textContent = entry.text;
