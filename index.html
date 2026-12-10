@@ -1584,7 +1584,7 @@
         shout: "使徒侵入MAGI系統！",
         sub: "警訊 01｜2026 攻守徹底失衡：核心防得再好，邊陲也能開門",
         desc: "2026 同期 CVE 暴衝至 <strong>86,292</strong>，修補中位數拉長至 <strong>43 天</strong>！左下角邊陲服務閘口已被 AI 探針掃開，紅流直逼企業核心。",
-        cam: { theta: -0.42, phi: 1.18, dist: 9.2, target: [-1.0, -0.1, -0.2] },
+        cam: { theta: -0.36, phi: 1.14, dist: 12.6, target: [-1.4, 1.15, -0.5] },
         magiHdr: "MAGI // COMPROMISED",
         magi: [
           { cls: "", st: "COMPROMISED" },
@@ -1626,7 +1626,7 @@
         shout: "崩壞‧沉默？還是立即應戰",
         sub: "人類資安補完計畫｜無需程式背景・全公司限額 150 位",
         desc: "<strong>115/12/15(二)・12/16(三) 14:00–16:00</strong> Teams 直播，陳凱翔（Wisely Chen）主講。",
-        cam: { theta: 0.0, phi: 1.12, dist: 14.4, target: [0.6, 0.35, 0.2] },
+        cam: { theta: 0.0, phi: 1.10, dist: 17.4, target: [0.1, 1.45, 0.0] },
         magiHdr: "MAGI // ALL SYSTEMS GO",
         magi: [
           { cls: "green", st: "SYNC READY" },
@@ -2518,7 +2518,8 @@
     // 4.3 EVANGELION UNIT-01 HERO GLB MODEL (THREE.GLTFLoader — Auto-Normalized!)
     //     Loads assets/eva-unit01.glb (any Unit-01 GLB dropped into assets/ works!)
     // =====================================================================
-    const ANGEL_HOME = new THREE.Vector3(-2.65, 1.62, 0.35);
+    // Colossal 3.5x Ramiel AI Angel hovering monumentally over GeoFront & Neo-Tokyo-3!
+    const ANGEL_HOME = new THREE.Vector3(-4.35, 3.45, -1.65);
     const evaUnit01Group = new THREE.Group();
     // Pulled back 3x body lengths along Unit-01's rear axis from (1.92, 1.95) -> (5.15, 3.08) for dramatic distance from Ramiel!
     evaUnit01Group.position.set(5.15, -1.40, 3.08);
@@ -2598,18 +2599,83 @@
       return tex;
     }
 
+    // =====================================================================
+    // 4.3B AWAKENED EVANGELION UNIT-01 BODY FLASH (0.78s) + SMALLER/HIGHER ANGELIC HALO
+    //      On Berserk click: blinding body flash erupts for 0.78s -> vanishes -> Halo ignites!
+    // =====================================================================
+    function makeAwakeningFlashTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      const cx = 256, cy = 256;
+      g.clearRect(0, 0, 512, 512);
+      // Radiant white-gold-green core flash enveloping Unit-01's silhouette
+      const rad = g.createRadialGradient(cx, cy, 8, cx, cy, 245);
+      rad.addColorStop(0.00, 'rgba(255, 255, 250, 1.00)');
+      rad.addColorStop(0.22, 'rgba(255, 244, 188, 0.92)');
+      rad.addColorStop(0.48, 'rgba(130, 255, 155, 0.45)');
+      rad.addColorStop(0.75, 'rgba(255, 170, 72, 0.14)');
+      rad.addColorStop(1.00, 'rgba(0, 0, 0, 0.00)');
+      g.fillStyle = rad;
+      g.fillRect(0, 0, 512, 512);
+      // Iconic Evangelion Awakening Cross-Starburst light beams!
+      g.save();
+      g.translate(cx, cy);
+      for (let i = 0; i < 4; i++) {
+        g.rotate(Math.PI / 2);
+        const beam = g.createLinearGradient(0, 0, 0, -252);
+        beam.addColorStop(0.0, 'rgba(255, 255, 255, 0.96)');
+        beam.addColorStop(0.4, 'rgba(255, 232, 160, 0.52)');
+        beam.addColorStop(1.0, 'rgba(255, 180, 90, 0.00)');
+        g.fillStyle = beam;
+        g.beginPath();
+        g.moveTo(-22, 0); g.lineTo(22, 0); g.lineTo(3, -252); g.lineTo(-3, -252);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+      return new THREE.CanvasTexture(c);
+    }
+
+    const BERSERK_FLASH_DUR = 0.78; // 0.5~1.0s body flash before the Angelic Halo emerges!
+    let berserkFlashTimer = 0.0;
+
+    const evaBodyFlashGroup = new THREE.Group();
+    evaBodyFlashGroup.position.set(0.0, 1.75, 0.0);
+    evaBodyFlashGroup.visible = false;
+    evaUnit01Group.add(evaBodyFlashGroup);
+
+    const evaBodyShellMat = new THREE.MeshBasicMaterial({
+      color: 0xfff5d4, transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const evaBodyShell = new THREE.Mesh(new THREE.SphereGeometry(1.12, 20, 16), evaBodyShellMat);
+    evaBodyShell.scale.set(0.86, 1.58, 0.86);
+    evaBodyFlashGroup.add(evaBodyShell);
+
+    const evaBodySpriteMat = new THREE.SpriteMaterial({
+      map: makeAwakeningFlashTexture(), transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const evaBodySprite = new THREE.Sprite(evaBodySpriteMat);
+    evaBodySprite.scale.set(4.6, 5.2, 1);
+    evaBodyFlashGroup.add(evaBodySprite);
+
+    const evaBodyFlashLight = new THREE.PointLight(0xfff0c4, 0.0, 18, 1.4);
+    evaBodyFlashLight.position.set(0, 0.25, 0);
+    evaBodyFlashGroup.add(evaBodyFlashLight);
+
     const evaHaloGroup = new THREE.Group();
-    evaHaloGroup.position.set(0.0, 3.15, 0.04);
-    evaHaloGroup.rotation.x = -0.16; // Gently tilted so the crisp anime halo reads cleanly from front camera!
+    evaHaloGroup.position.set(0.0, 3.40, 0.02);
+    evaHaloGroup.rotation.x = -0.16; // Gently tilted so the compact anime halo reads crisply!
     evaHaloGroup.visible = false;
     evaUnit01Group.add(evaHaloGroup);
 
-    // Anime-accurate Rebuild 2.22 Awakened Unit-01 Halo: slightly wider than Unit-01's horned crown!
+    // Compact, higher anime-accurate Rebuild 2.22 Awakened Unit-01 Halo!
     const haloCoreMat = new THREE.MeshBasicMaterial({
       color: 0xfffef4, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloCoreRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.015, 16, 64), haloCoreMat);
+    const haloCoreRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.012, 16, 64), haloCoreMat);
     haloCoreRing.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloCoreRing);
 
@@ -2617,7 +2683,7 @@
       color: 0xffd15c, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.010, 12, 64), haloGoldMat);
+    const haloGoldRing = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.008, 12, 64), haloGoldMat);
     haloGoldRing.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloGoldRing);
 
@@ -2625,7 +2691,7 @@
       color: 0xff9244, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloOuterRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.006, 10, 64), haloOuterMat);
+    const haloOuterRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.005, 10, 64), haloOuterMat);
     haloOuterRing.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloOuterRing);
 
@@ -2633,32 +2699,37 @@
       map: makeAngelicHaloTexture(), transparent: true, opacity: 0.0,
       side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const haloGlowDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 1.08), haloGlowMat);
+    const haloGlowDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.76), haloGlowMat);
     haloGlowDisc.rotation.x = Math.PI / 2;
     evaHaloGroup.add(haloGlowDisc);
 
     // Overhead divine golden-white light pouring down from the Angelic Halo onto Unit-01's head & pylons!
     const evaHaloLight = new THREE.PointLight(0xffe7aa, 0.0, 9, 1.6);
-    evaHaloLight.position.set(0, 0.10, 0);
+    evaHaloLight.position.set(0, 0.08, 0);
     evaHaloGroup.add(evaHaloLight);
 
     // =====================================================================
-    // 4.3C SPEAR OF LONGINUS (朗基努斯之槍) — Bold Luminous Crimson Double-Helix
-    //      & Twin-Forked Crescent Prongs gripped in Unit-01's camera-facing hand aiming at Ramiel!
+    // 4.3C SPEAR OF LONGINUS (朗基努斯之槍) — Authentic Dark Blood-Crimson Double-Helix
+    //      & Twin Prongs (tips visibly deepen/darken into obsidian-crimson on Berserk!)
     // =====================================================================
+    const LONGINUS_TIP_NORM_COLOR = new THREE.Color(0x6e0810);
+    const LONGINUS_TIP_NORM_EMIS  = new THREE.Color(0x320307);
+    const LONGINUS_TIP_DEEP_COLOR = new THREE.Color(0x1a0103); // Deepened abyssal dark-blood tips on Berserk!
+    const LONGINUS_TIP_DEEP_EMIS  = new THREE.Color(0x3d0106);
+
     const matLonginus = new THREE.MeshStandardMaterial({
-      color: 0xf0162c,
-      metalness: 0.36,
-      roughness: 0.24,
-      emissive: 0xd80e20,
-      emissiveIntensity: 1.45
+      color: 0x5c060d,
+      metalness: 0.62,
+      roughness: 0.28,
+      emissive: 0x260205,
+      emissiveIntensity: 0.58
     });
     const matLonginusGlow = new THREE.MeshStandardMaterial({
-      color: 0xff3b46,
-      metalness: 0.25,
-      roughness: 0.16,
-      emissive: 0xff1c28,
-      emissiveIntensity: 2.15
+      color: LONGINUS_TIP_NORM_COLOR.clone(),
+      metalness: 0.58,
+      roughness: 0.22,
+      emissive: LONGINUS_TIP_NORM_EMIS.clone(),
+      emissiveIntensity: 0.68
     });
 
     function buildSpearOfLonginus() {
@@ -2727,7 +2798,7 @@
     longinusGroup.visible = true;
     scene.add(longinusGroup);
 
-    const longinusTipLight = new THREE.PointLight(0xff1e24, 6.5, 11, 1.5);
+    const longinusTipLight = new THREE.PointLight(0x8a0812, 2.2, 9, 1.6);
     longinusTipLight.position.set(0, 3.0, 0);
     longinusGroup.add(longinusTipLight);
 
@@ -2873,21 +2944,21 @@
     berserkDome.position.set(0, 0.15, 0);
     scene.add(berserkDome);
 
-    // Upper-Left (C2): Translucent Sapphire Ramiel + Molten Core + Dual-Layer Laser + Sparks
+    // Upper-Left (C2): Colossal 3.5x Translucent Sapphire Ramiel + Molten Core + Dual-Layer Laser + Sparks
     const angelGroup = new THREE.Group();
-    angelGroup.position.set(-2.65, 1.62, 0.35);
+    angelGroup.position.copy(ANGEL_HOME);
     scene.add(angelGroup);
 
     const angelMat = new THREE.MeshStandardMaterial({
       color: 0x0a38b8, metalness: 0.78, roughness: 0.07,
       transparent: true, opacity: 0.78, emissive: 0x061b66, emissiveIntensity: 0.75
     });
-    angelGroup.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.92, 0), angelMat));
-    const angelInnerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 2), matRedGlow);
+    angelGroup.add(new THREE.Mesh(new THREE.OctahedronGeometry(3.22, 0), angelMat));
+    const angelInnerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.19, 2), matRedGlow);
     angelGroup.add(angelInnerCore);
     angelGroup.add(new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.935, 0),
-      new THREE.MeshBasicMaterial({ color: 0xff2824, wireframe: true, transparent: true, opacity: 0.85 })
+      new THREE.OctahedronGeometry(3.26, 0),
+      new THREE.MeshBasicMaterial({ color: 0xff2824, wireframe: true, transparent: true, opacity: 0.72 })
     ));
 
     function makeBeam(p1, p2, radius, mat) {
@@ -2898,11 +2969,11 @@
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
       return mesh;
     }
-    const laserStart = [-2.12, 1.22, 0.65];
+    const laserStart = [-2.55, 2.08, -0.32];
     const laserEnd = [-0.14, 0.28, 1.54];
     const angelLaser = new THREE.Group();
-    angelLaser.add(makeBeam(laserStart, laserEnd, 0.022, matWhiteHot));
-    angelLaser.add(makeBeam(laserStart, laserEnd, 0.075, matLaserSheath));
+    angelLaser.add(makeBeam(laserStart, laserEnd, 0.034, matWhiteHot));
+    angelLaser.add(makeBeam(laserStart, laserEnd, 0.115, matLaserSheath));
     scene.add(angelLaser);
 
     const impactFlare = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -3196,6 +3267,10 @@
       b.textContent = berserkMode ? '⚡ 全防壁已展開' : '⚡ 初號機暴走（全防壁展開）';
 
       if (berserkMode) {
+        // Trigger 0.78s radiant awakening body flash FIRST; Halo emerges only after the flash vanishes!
+        berserkFlashTimer = BERSERK_FLASH_DUR;
+        evaHaloAlpha = 0.0;
+        evaHaloGroup.visible = false;
         alertLight.color.setHex(0x8b3cf0);
         unit01Light.intensity = 4.2;
         evaHeroLight.color.setHex(0x3ee85c);
@@ -3213,6 +3288,9 @@
         // Immediately surge sync rate into 201~400% flashing bright red on Berserk!
         setSyncRate(280 + Math.floor(Math.random() * 121));
       } else {
+        berserkFlashTimer = 0.0;
+        evaBodyFlashGroup.visible = false;
+        evaBodyFlashLight.intensity = 0;
         alertLight.color.setHex(0xff1e18);
         unit01Light.intensity = 1.6;
         evaHeroLight.color.setHex(0xd4b8ff);
@@ -4006,9 +4084,9 @@
       );
       camera.lookAt(camState.tx, camState.ty, camState.tz);
 
-      // Animate C2: AI Angel + Molten Core + Dual-Layer Laser + Sparks
-      angelGroup.rotation.y = elapsed * (berserkMode ? 1.8 : 0.75);
-      angelGroup.position.y = 1.62 + Math.sin(elapsed * 2.0) * 0.14;
+      // Animate C2: Colossal 3.5x Ramiel AI Angel + Molten Core + Dual-Layer Laser + Sparks
+      angelGroup.rotation.y = elapsed * (berserkMode ? 1.05 : 0.42);
+      angelGroup.position.y = ANGEL_HOME.y + Math.sin(elapsed * 1.4) * 0.18;
       angelInnerCore.scale.setScalar(0.92 + 0.18 * Math.sin(elapsed * 6.0));
       const laserPulse = 0.78 + 0.38 * Math.sin(elapsed * 11.0);
       angelLaser.scale.set(laserPulse, 1, laserPulse);
@@ -4086,8 +4164,8 @@
         evaUnit01Group.position.y = -1.40 + Math.sin(elapsed * breathFreq) * (berserkMode ? 0.045 : 0.02);
       }
 
-      // Track Spear of Longinus directly in Unit-01's camera-facing animated hand (Hand_L),
-      // aiming its bold crimson twin-pronged fork cleanly upward-forward straight at Ramiel!
+      // Track Dark-Crimson Spear of Longinus in Unit-01's camera-facing hand (Hand_L),
+      // aiming straight at the colossal 3.5x Ramiel; spearhead tips deepen/darken on Berserk!
       if (longinusGroup.visible) {
         if (evaSpearHandBone) {
           evaSpearHandBone.getWorldPosition(tmpHandWorld);
@@ -4095,35 +4173,59 @@
           tmpHandWorld.set(evaUnit01Group.position.x - 0.15, evaUnit01Group.position.y + 1.85, evaUnit01Group.position.z + 0.35);
         }
         tmpSpearDir.subVectors(angelGroup.position, tmpHandWorld).normalize();
-        // Elevated heroic aiming angle so the twin crimson prongs shine clearly above the A.T. Field!
-        tmpSpearDir.y += (berserkMode ? 0.16 : 0.08) + Math.sin(elapsed * 2.1) * 0.015;
+        tmpSpearDir.y += (berserkMode ? 0.08 : 0.03) + Math.sin(elapsed * 2.1) * 0.015;
         tmpSpearDir.normalize();
         longinusGroup.position.copy(tmpHandWorld).addScaledVector(tmpSpearDir, 0.18);
         longinusGroup.quaternion.setFromUnitVectors(SPEAR_UP, tmpSpearDir).multiply(spearRollQuat);
-        // Blaze scarlet-crimson energy along the Spear of Longinus during Berserk Mode!
-        matLonginus.emissiveIntensity = berserkMode ? (2.6 + 0.6 * Math.sin(elapsed * 8.0)) : 1.45;
-        matLonginusGlow.emissiveIntensity = berserkMode ? (3.8 + 0.9 * Math.sin(elapsed * 10.0)) : 2.15;
-        longinusTipLight.intensity = berserkMode ? (22.0 + 5.0 * Math.sin(elapsed * 9.0)) : 6.5;
+
+        // Smoothly deepen/darken the Spear of Longinus tips into abyssal dark-blood crimson in Berserk Mode!
+        const tipLerp = 1 - Math.exp(-5.0 * dt);
+        matLonginusGlow.color.lerp(berserkMode ? LONGINUS_TIP_DEEP_COLOR : LONGINUS_TIP_NORM_COLOR, tipLerp);
+        matLonginusGlow.emissive.lerp(berserkMode ? LONGINUS_TIP_DEEP_EMIS : LONGINUS_TIP_NORM_EMIS, tipLerp);
+        matLonginus.emissiveIntensity = berserkMode ? 0.34 : 0.58;
+        matLonginusGlow.emissiveIntensity = berserkMode ? (0.45 + 0.18 * Math.sin(elapsed * 7.0)) : 0.68;
+        longinusTipLight.color.setHex(berserkMode ? 0x4a0208 : 0x8a0812);
+        longinusTipLight.intensity = berserkMode ? (5.5 + 1.5 * Math.sin(elapsed * 7.0)) : 2.2;
       }
 
-      // Smoothly ignite/dissolve the Anime-Accurate Awakened Angelic Halo right above Unit-01's head!
-      const haloTarget = berserkMode ? 1.0 : 0.0;
-      evaHaloAlpha += (haloTarget - evaHaloAlpha) * (1 - Math.exp(-3.8 * dt));
+      // Stage 1 of Berserk: 0.78s radiant awakening flash enveloping Unit-01's body -> fades out completely!
+      if (berserkMode && berserkFlashTimer > 0) {
+        berserkFlashTimer = Math.max(0, berserkFlashTimer - dt);
+        const progress = 1.0 - (berserkFlashTimer / BERSERK_FLASH_DUR); // 0 -> 1 over 0.78s
+        // Sharp explosive rise (0..0.18) -> luminous hold -> smooth vanish (0.45..1.0)
+        const env = progress < 0.18
+          ? (progress / 0.18)
+          : Math.pow(Math.max(0, 1.0 - (progress - 0.18) / 0.82), 1.45);
+        evaBodyFlashGroup.visible = env > 0.01;
+        const scFlash = 0.55 + progress * 0.95;
+        evaBodyShell.scale.set(0.86 * scFlash, 1.58 * scFlash, 0.86 * scFlash);
+        evaBodyShellMat.opacity = 0.58 * env;
+        evaBodySprite.scale.set(4.2 * (0.65 + 0.65 * progress), 4.8 * (0.65 + 0.65 * progress), 1);
+        evaBodySpriteMat.opacity = 0.96 * env;
+        evaBodyFlashLight.intensity = 68.0 * env;
+      } else {
+        evaBodyFlashGroup.visible = false;
+        evaBodyFlashLight.intensity = 0;
+      }
+
+      // Stage 2 of Berserk: Compact, higher Angelic Halo emerges ONLY AFTER the 0.78s body flash finishes!
+      const haloTarget = (berserkMode && berserkFlashTimer <= 0) ? 1.0 : 0.0;
+      evaHaloAlpha += (haloTarget - evaHaloAlpha) * (1 - Math.exp(-4.2 * dt));
       if (evaHaloAlpha > 0.008) {
         evaHaloGroup.visible = true;
-        // Dynamically float right above Unit-01's animated Head bone (+0.36 hugging the horned crown!)
+        // Dynamically float HIGHER (+0.56) right above Unit-01's animated Head bone & horn!
         if (evaHeadBone) {
           evaHeadBone.getWorldPosition(tmpHeadWorld);
           evaUnit01Group.worldToLocal(tmpHeadWorld);
           evaHaloGroup.position.set(
             tmpHeadWorld.x,
-            tmpHeadWorld.y + 0.36 + Math.sin(elapsed * 2.6) * 0.035,
+            tmpHeadWorld.y + 0.56 + Math.sin(elapsed * 2.6) * 0.03,
             tmpHeadWorld.z + 0.02
           );
         } else {
-          evaHaloGroup.position.y = 3.15 + Math.sin(elapsed * 2.6) * 0.035;
+          evaHaloGroup.position.y = 3.40 + Math.sin(elapsed * 2.6) * 0.03;
         }
-        const haloPulse = 0.96 + 0.05 * Math.sin(elapsed * 5.2);
+        const haloPulse = 0.97 + 0.04 * Math.sin(elapsed * 5.2);
         const expandScale = (0.35 + 0.65 * evaHaloAlpha) * haloPulse;
         evaHaloGroup.scale.setScalar(expandScale);
         haloGlowDisc.rotation.z = elapsed * 0.55;
@@ -4132,7 +4234,7 @@
         haloGoldMat.opacity = 0.86 * evaHaloAlpha;
         haloOuterMat.opacity = 0.52 * evaHaloAlpha * (0.75 + 0.25 * Math.sin(elapsed * 7.0));
         haloGlowMat.opacity = 0.88 * evaHaloAlpha;
-        evaHaloLight.intensity = 22.0 * evaHaloAlpha * (0.9 + 0.1 * Math.sin(elapsed * 9.0));
+        evaHaloLight.intensity = 20.0 * evaHaloAlpha * (0.9 + 0.1 * Math.sin(elapsed * 9.0));
       } else {
         evaHaloGroup.visible = false;
         evaHaloLight.intensity = 0;
