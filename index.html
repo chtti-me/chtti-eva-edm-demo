@@ -1,0 +1,2929 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>【人類資安補完計畫】企業AI轉型經驗分享 - AI時代的資安思維｜CB2BBP002 3D 戰情指揮室</title>
+  <!-- Stage 2 Boot Splash Favicon: EVA Unit-02 (Red Q-version); swaps live to Unit-01 (Purple/Green) upon entering MAGI! -->
+  <link id="eva-favicon" rel="icon" type="image/png" sizes="64x64" href="assets/favicon-eva02.png?v=1">
+  <link id="eva-shortcut-icon" rel="shortcut icon" type="image/png" href="assets/favicon-eva02.png?v=1">
+  <link id="eva-apple-icon" rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-eva02.png?v=1">
+  <!-- Authentic EVA Typography: Condensed Military Sans (Oswald / Barlow Condensed) for English NERV/MAGI UI + Noto Serif TC (500/700/900) for Matisse-EB Condensed Mincho across Desktop & Mobile! -->
+  <!-- Preload local DECISIVE BATTLE.mp3 directly from Zeabur for instant (<0.2s) playback! -->
+  <link rel="preload" as="audio" href="assets/decisive-battle.mp3?v=2" type="audio/mpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'EVA-Matisse-EB';
+      src: local('FOT-Matisse Pro EB'), local('FOT-MatissePro-EB'), local('EVA-Matisse_Classic');
+      font-weight: 800 900;
+      font-display: swap;
+    }
+    :root {
+      --bg: #040508;
+      --eva-red: #ef2323;
+      --eva-red-glow: #ff4238;
+      --eva-amber: #ff9410;
+      --eva-gold: #ffd14c;
+      --eva-green: #3ee85c;
+      --eva-purple: #8b3cf0;
+      --eva-cyan: #00e5ff;
+      --serif: 'EVA-Matisse-EB', 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', serif;
+      --eva-en: 'Oswald', 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: var(--serif);
+    }
+    /* Authentic Evangelion Typography across HUD & Syllabus Modal (Matisse Heavy Mincho + Condensed NERV Sans) */
+    #hud, #syllabus-modal {
+      font-family: var(--serif);
+      font-weight: 500;
+    }
+    #hud .eva-en, #hud .eva-code, #hud .n-id, #hud .n-st, #hud #magi-hdr, #hud #story-tag,
+    #syllabus-modal .eva-en, #syllabus-modal .modal-eyebrow, #syllabus-modal .day-badge {
+      font-family: var(--eva-en);
+      font-weight: 600;
+      letter-spacing: 1.2px;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: #f1f5f9;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Fullscreen WebGL 3D Canvas */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active { cursor: grabbing; }
+
+    /* Subtle CRT scanline overlay */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.015) 0px,
+        rgba(255,255,255,0.015) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Animated Hazard Stripe Bars */
+    .hazard-bar {
+      height: 12px;
+      width: 100%;
+      flex-shrink: 0;
+      background: repeating-linear-gradient(
+        -55deg,
+        #d91e18,
+        #d91e18 18px,
+        #07070a 18px,
+        #07070a 36px
+      );
+      background-size: 52px 12px;
+      animation: hazardMove 1.4s linear infinite;
+      border-top: 1px solid #ff4238;
+      border-bottom: 1px solid #ff4238;
+    }
+    .hazard-bar.reverse { animation-direction: reverse; }
+    @keyframes hazardMove {
+      from { background-position: 0 0; }
+      to { background-position: 52px 0; }
+    }
+
+    /* ==================== BOOT SPLASH OVERLAY (FULL-VIEWPORT ZOOMED!) ==================== */
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 50;
+      background: radial-gradient(circle at center, #22050a 0%, #050509 78%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    #boot-splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 1.5vh 3vw;
+      text-align: center;
+      overflow: hidden;
+    }
+    .boot-alert {
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: clamp(12px, min(3.4vw, 2.8vh), 32px);
+      letter-spacing: clamp(2px, 0.5vw, 10px);
+      color: #ff2e24;
+      text-shadow: 0 0 18px rgba(255, 36, 36, 0.75);
+      animation: blinkFast 1.2s step-end infinite;
+      line-height: 1.15;
+      max-width: 94vw;
+    }
+    @keyframes blinkFast {
+      50% { opacity: 0.35; }
+    }
+    @keyframes blinkPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.22; }
+    }
+    /* Authentic Evangelion Matisse-EB Heavy Horizontally-Condensed Title Card! */
+    .boot-kanji {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(46px, min(17vw, 15.5vh), 168px);
+      color: #ff2e22;
+      letter-spacing: -0.04em;
+      transform: scaleX(0.78);
+      margin: 0;
+      line-height: 1.02;
+      white-space: nowrap;
+      text-shadow: 0 0 38px rgba(255, 38, 28, 0.85), 0 0 6px rgba(255, 80, 40, 0.55);
+      will-change: opacity;
+    }
+    #boot-kanji-verb {
+      display: inline-block;
+      will-change: opacity, filter;
+    }
+    .boot-sub {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 14px;
+      flex-wrap: wrap;
+      margin: 0;
+      max-width: 94vw;
+      line-height: 1.15;
+    }
+    .boot-sub-en {
+      font-family: var(--eva-en);
+      font-weight: 600;
+      font-size: clamp(14px, min(4.2vw, 2.9vh), 34px);
+      letter-spacing: clamp(1.5px, 0.4vw, 7px);
+      color: #ff3a28;
+    }
+    .boot-sub-zh {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(15px, min(4.6vw, 2.8vh), 32px);
+      letter-spacing: 2px;
+      transform: scaleX(0.84);
+      color: var(--eva-amber);
+    }
+    .boot-magi-svg {
+      height: clamp(120px, min(38vw, 31vh), 345px);
+      width: auto;
+      max-width: 90vw;
+      margin: 0;
+      filter: drop-shadow(0 0 22px rgba(239, 35, 35, 0.45));
+    }
+    .boot-magi-svg text {
+      font-family: var(--eva-en);
+      font-weight: 600;
+      letter-spacing: 1.4px;
+    }
+    .boot-course {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: clamp(12px, min(3.5vw, 2.4vh), 26px);
+      color: #f1f5f9;
+      margin: 0;
+      max-width: 96vw;
+      line-height: 1.5;
+      transform: scaleX(0.92);
+      letter-spacing: 0.3px;
+    }
+    .boot-course strong { color: var(--eva-gold); font-weight: 900; }
+    .boot-course .en-num { font-family: var(--eva-en); font-weight: 600; letter-spacing: 0.8px; }
+
+    #engage-btn {
+      position: relative;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      max-width: 92vw;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 22px rgba(255, 88, 20, 0.72));
+      transition: transform 0.16s ease, filter 0.2s ease;
+    }
+    #engage-btn img {
+      display: block;
+      height: clamp(82px, min(26vw, 17vh), 170px);
+      width: auto;
+      max-width: 90vw;
+      border: 1px solid rgba(255, 148, 16, 0.75);
+    }
+    #engage-btn:hover {
+      transform: scale(1.04);
+      filter: drop-shadow(0 0 36px rgba(255, 130, 24, 0.95));
+    }
+    .boot-hint {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: clamp(13px, min(3.6vw, 2.1vh), 22px);
+      color: #cbd5e1;
+      text-align: center;
+      transform: scaleX(0.92);
+      letter-spacing: 1px;
+    }
+
+    /* ==================== MAIN HUD LAYER ==================== */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hud-interactive { pointer-events: auto; }
+
+    /* Top Command Header — NEVER shrink or clip schedule-mini! */
+    .hud-top {
+      flex-shrink: 0;
+      background: linear-gradient(to bottom, rgba(5, 6, 10, 0.90) 0%, rgba(5, 6, 10, 0.50) 85%, transparent 100%);
+      overflow: visible;
+    }
+    .top-bar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 18px 6px 18px;
+      pointer-events: none;
+    }
+    .title-cluster {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      pointer-events: auto;
+    }
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .eva-tag {
+      background: var(--eva-red);
+      color: #fff;
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 12px;
+      padding: 1px 9px;
+      letter-spacing: 0.6px;
+      transform: scaleX(0.90);
+      transform-origin: left center;
+      display: inline-block;
+    }
+    .eva-code {
+      font-family: var(--eva-en);
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--eva-amber);
+      letter-spacing: 1.4px;
+    }
+
+    /* 5-Tier Dynamic Sync Rate Badge */
+    .sync-badge {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 13.5px;
+      padding: 2px 10px;
+      letter-spacing: 0.8px;
+      border: 1px solid var(--eva-green);
+      background: rgba(14, 46, 22, 0.75);
+      color: var(--eva-green);
+      transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    }
+    .sync-dark-red {
+      color: #b91c1c;
+      border-color: #991b1b;
+      background: rgba(58, 8, 10, 0.88);
+      animation: blinkPulse 0.75s ease-in-out infinite;
+    }
+    .sync-light-red {
+      color: #fca5a5;
+      border-color: #f87171;
+      background: rgba(88, 20, 24, 0.72);
+    }
+    .sync-yellow {
+      color: #fde047;
+      border-color: #facc15;
+      background: rgba(74, 58, 10, 0.72);
+    }
+    .sync-green {
+      color: #3ee85c;
+      border-color: #3ee85c;
+      background: rgba(14, 52, 24, 0.76);
+    }
+    .sync-bright-red {
+      color: #ff2a2a;
+      border-color: #ff2a2a;
+      background: rgba(110, 8, 12, 0.88);
+      box-shadow: 0 0 16px rgba(255, 42, 42, 0.75);
+      animation: blinkFast 0.45s step-end infinite;
+    }
+
+    .main-title {
+      margin: 2px 0 0 0;
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(20px, 2.7vw, 29px);
+      letter-spacing: -0.02em;
+      transform: scaleX(0.84);
+      transform-origin: left center;
+      color: #ffffff;
+      text-shadow: -2px 0 0 rgba(239, 35, 35, 0.75), 2px 0 0 rgba(0, 229, 255, 0.65), 0 0 14px rgba(255, 42, 42, 0.35);
+    }
+    .schedule-mini {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+    .schedule-mini strong { color: var(--eva-gold); font-weight: 900; }
+
+    /* Top Emergency News Ticker (mirrors bottom ticker — randomized 2026 cyber incidents!) */
+    .ticker-bar.top-ticker {
+      border-top: none;
+      border-bottom: 1px solid var(--eva-amber);
+      background: #7f0d12;
+      height: 22px;
+    }
+    .ticker-bar.top-ticker .ticker-track {
+      font-size: 12px;
+      animation-duration: 54s;
+    }
+
+    /* Top-Right EVA Fluorescent-Flicker Lore/Alert Display (flush under top ticker, auto-scales up to 1.5x without EVER colliding!) */
+    #eva-topright-alert {
+      position: fixed;
+      top: 34px;
+      right: 14px;
+      z-index: 12;
+      width: max-content;
+      text-align: right;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      transform: scale(1.5);
+      transform-origin: top right;
+      will-change: opacity, transform;
+    }
+    .tr-badge-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .tr-warn-pill {
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      padding: 1px 7px;
+      white-space: nowrap;
+      background: rgba(239, 35, 35, 0.88);
+      color: #fff;
+      border: 1px solid #ffd14c;
+      box-shadow: 0 0 12px rgba(255, 42, 36, 0.72);
+    }
+    .tr-warn-pill.amber {
+      background: rgba(217, 119, 6, 0.9);
+      color: #08080c;
+      border-color: #ffe082;
+      box-shadow: 0 0 12px rgba(255, 168, 24, 0.72);
+    }
+    .tr-sub-code {
+      font-family: var(--eva-en);
+      font-weight: 600;
+      font-size: 10.5px;
+      letter-spacing: 1.6px;
+      white-space: nowrap;
+      color: var(--eva-amber);
+      text-shadow: 0 0 8px rgba(255, 148, 16, 0.65);
+    }
+    .tr-kanji {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 26px;
+      line-height: 1.12;
+      white-space: nowrap;
+      color: #ff3024;
+      letter-spacing: -0.03em;
+      transform: scaleX(0.82);
+      transform-origin: right center;
+      display: inline-block;
+      text-shadow: 0 0 24px rgba(255, 38, 28, 0.9), -1.5px 0 0 rgba(255, 190, 40, 0.6), 0 2px 8px rgba(0, 0, 0, 0.92);
+      will-change: opacity;
+    }
+
+    /* Bottom War-Room Console Deck — aligned to bottom so 3D centerpiece is unobstructed */
+    .hud-bottom {
+      flex-shrink: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: linear-gradient(to top, rgba(5, 6, 10, 0.94) 0%, rgba(5, 6, 10, 0.60) 68%, transparent 100%);
+    }
+    .deck-grid {
+      display: grid;
+      grid-template-columns: 274px 1fr 228px;
+      gap: 12px;
+      padding: 6px 16px 8px 16px;
+      align-items: end;
+      pointer-events: none;
+    }
+
+    /* Left: High-Realism NERV MAGI Console + Random Static Interference + Oscilloscope */
+    .magi-box {
+      position: relative;
+      overflow: hidden;
+      pointer-events: auto;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 66, 56, 0.035) 0px,
+          rgba(255, 66, 56, 0.035) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        rgba(8, 10, 16, 0.92);
+      border: 1px solid rgba(239, 35, 35, 0.72);
+      box-shadow: inset 0 0 24px rgba(239, 35, 35, 0.14), 0 0 18px rgba(0, 0, 0, 0.65);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      will-change: transform;
+    }
+    .magi-corner {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .magi-corner.tl { top: 2px; left: 2px; border-top: 2px solid var(--eva-amber); border-left: 2px solid var(--eva-amber); }
+    .magi-corner.tr { top: 2px; right: 2px; border-top: 2px solid var(--eva-amber); border-right: 2px solid var(--eva-amber); }
+    .magi-corner.bl { bottom: 2px; left: 2px; border-bottom: 2px solid var(--eva-amber); border-left: 2px solid var(--eva-amber); }
+    .magi-corner.br { bottom: 2px; right: 2px; border-bottom: 2px solid var(--eva-amber); border-right: 2px solid var(--eva-amber); }
+
+    #magi-noise-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0.24;
+      mix-blend-mode: screen;
+    }
+    .magi-sysbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding-bottom: 2px;
+      border-bottom: 1px solid rgba(255, 148, 16, 0.32);
+      font-family: var(--eva-en);
+      font-size: 9px;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+      color: var(--eva-amber);
+    }
+    .magi-rec {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #ff4238;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .rec-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff2e24;
+      box-shadow: 0 0 8px #ff2e24;
+      animation: blinkFast 0.9s step-end infinite;
+      flex-shrink: 0;
+    }
+    .magi-pwr {
+      padding: 0 4px;
+      background: rgba(255, 148, 16, 0.2);
+      border: 1px solid rgba(255, 148, 16, 0.65);
+      color: var(--eva-gold);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .magi-wave-wrap {
+      position: relative;
+      height: 16px;
+      width: 100%;
+      background: rgba(4, 5, 10, 0.92);
+      border: 1px solid rgba(239, 35, 35, 0.35);
+      overflow: hidden;
+    }
+    #magi-wave-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .magi-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+      font-family: var(--eva-en);
+      font-size: 8.5px;
+      letter-spacing: 0.3px;
+      color: #94a3b8;
+    }
+    .magi-metric {
+      background: rgba(5, 7, 12, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 1px 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .magi-metric b {
+      font-family: var(--eva-en);
+      font-weight: 700;
+      color: var(--eva-gold);
+    }
+    .magi-metric b.crit { color: #ff4238; }
+    .magi-metric b.ok { color: var(--eva-green); }
+    .magi-title {
+      font-size: 11px;
+      color: var(--eva-red-glow);
+      display: flex;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .magi-hint {
+      font-size: 9.5px;
+      color: #ff9410;
+      letter-spacing: 0.1px;
+    }
+    .magi-telemetry {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+      padding: 4px 5px;
+      background: rgba(5, 6, 10, 0.88);
+      border-top: 1px solid rgba(255, 148, 16, 0.35);
+      border-bottom: 1px solid rgba(255, 148, 16, 0.35);
+    }
+    .t-line {
+      position: relative;
+      overflow: hidden;
+      font-size: 10px;
+      line-height: 1.3;
+      color: #ff6b63;
+      padding: 1.5px 4px 1.5px 6px;
+      border-left: 2px solid var(--eva-red-glow);
+      background: linear-gradient(90deg, rgba(239, 35, 35, 0.22) 0%, rgba(239, 35, 35, 0.04) 55%, rgba(239, 35, 35, 0.22) 100%);
+      background-size: 220% 100%;
+      animation: telemetrySweep 2.6s linear infinite;
+      will-change: opacity;
+    }
+    .t-line:nth-child(2) {
+      animation-delay: 0.9s;
+    }
+    #magi-hdr {
+      display: inline-block;
+      will-change: opacity;
+    }
+    .t-line.cyan {
+      border-left-color: var(--eva-cyan);
+      color: #67e8f9;
+      background: linear-gradient(90deg, rgba(0, 229, 255, 0.18) 0%, rgba(0, 229, 255, 0.03) 55%, rgba(0, 229, 255, 0.18) 100%);
+      background-size: 220% 100%;
+      animation: telemetryAlertCyan 2.4s ease-in-out infinite, telemetrySweep 3.0s linear infinite;
+    }
+    .t-line.green {
+      border-left-color: var(--eva-green);
+      color: #86efac;
+      background: linear-gradient(90deg, rgba(62, 232, 92, 0.22) 0%, rgba(62, 232, 92, 0.04) 55%, rgba(62, 232, 92, 0.22) 100%);
+      background-size: 220% 100%;
+      animation: telemetryAlertCyan 1.6s ease-in-out infinite, telemetrySweep 2.0s linear infinite;
+    }
+    @keyframes telemetryAlertRed {
+      0%, 100% { color: #ff6b63; border-left-color: #ff2a2a; text-shadow: 0 0 8px rgba(255, 42, 42, 0.75); }
+      50% { color: #fca5a5; border-left-color: #7f1d1d; text-shadow: none; }
+    }
+    @keyframes telemetryAlertCyan {
+      0%, 100% { color: #a5f3fc; border-left-color: #00e5ff; text-shadow: 0 0 8px rgba(0, 229, 255, 0.7); }
+      50% { color: #67e8f9; border-left-color: #0e7490; text-shadow: none; }
+    }
+    @keyframes telemetrySweep {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .magi-nodes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .magi-node {
+      border: 1px solid var(--eva-red-glow);
+      background: rgba(74, 10, 12, 0.78);
+      padding: 3px 3px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+    }
+    .magi-node.top { grid-column: span 2; }
+    .magi-node:hover { transform: translateY(-1px); filter: brightness(1.25); }
+    .magi-node .n-id { font-size: 11px; color: #fff; letter-spacing: 0.5px; line-height: 1.15; }
+    .magi-node .n-st { font-size: 9px; color: #fca5a5; margin-top: 0; line-height: 1.15; }
+    .magi-node .n-load { font-family: var(--eva-en); font-size: 8px; color: rgba(255, 209, 76, 0.85); letter-spacing: 0.6px; margin-top: 0; line-height: 1.15; }
+    .magi-node.green { border-color: var(--eva-green); background: rgba(14, 52, 24, 0.82); }
+    .magi-node.green .n-st { color: var(--eva-green); }
+    .magi-node.amber { border-color: var(--eva-amber); background: rgba(68, 36, 8, 0.82); }
+    .magi-node.amber .n-st { color: var(--eva-gold); }
+    .magi-node.cyan { border-color: var(--eva-cyan); background: rgba(8, 44, 58, 0.82); }
+    .magi-node.cyan .n-st { color: var(--eva-cyan); }
+    .magi-node.purple { border-color: var(--eva-purple); background: rgba(42, 14, 78, 0.85); }
+    .magi-node.purple .n-st { color: #d8b4fe; }
+
+    /* Center: Compact Half-Height 4-Act Story Box with Berserk Button tucked in top-right! */
+    .story-box {
+      pointer-events: auto;
+      background: rgba(10, 11, 19, 0.88);
+      border: 1px solid var(--eva-red-glow);
+      border-left: 4px solid var(--eva-red-glow);
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      transition: border-color 0.25s ease;
+    }
+    .story-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .story-head-left {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .story-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .act-tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .act-tab {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border: 1px solid #475569;
+      background: rgba(20, 24, 36, 0.9);
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .act-tab.active {
+      border-color: var(--eva-amber);
+      background: rgba(255, 148, 16, 0.2);
+      color: var(--eva-gold);
+    }
+
+    /* Compact Unit-01 Berserk button nestled in top-right of center box */
+    .berserk-mini {
+      font-family: var(--serif);
+      font-weight: 900;
+      background: rgba(52, 16, 92, 0.92);
+      border: 1px solid var(--eva-purple);
+      color: var(--eva-green);
+      font-size: 10.5px;
+      padding: 2px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 10px rgba(139, 60, 240, 0.45);
+      transition: all 0.15s ease;
+    }
+    .berserk-mini:hover { filter: brightness(1.2); border-color: var(--eva-green); }
+    .berserk-mini.on {
+      background: linear-gradient(135deg, #4c1d95, #14532d);
+      border-color: var(--eva-green);
+      box-shadow: 0 0 16px rgba(62, 232, 92, 0.65);
+    }
+
+    .eva-shout {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(18px, 2vw, 22px);
+      color: var(--eva-red-glow);
+      letter-spacing: -0.02em;
+      transform: scaleX(0.82);
+      transform-origin: left center;
+      display: inline-block;
+      line-height: 1.18;
+      text-shadow: 0 0 14px rgba(255, 42, 36, 0.65);
+    }
+    .story-sub {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--eva-gold);
+      line-height: 1.32;
+    }
+    .story-desc {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .story-desc strong {
+      font-family: var(--eva-en);
+      font-weight: 700;
+      color: var(--eva-gold);
+      letter-spacing: 0.6px;
+    }
+
+    /* Right: Red Circular Registration Button + Compact Info */
+    .action-box {
+      pointer-events: auto;
+      background: rgba(10, 12, 20, 0.90);
+      border: 1px solid rgba(239, 35, 35, 0.55);
+      padding: 10px 10px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+    .cta-circle {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f02828 0%, #c81414 62%, #7f0c0c 100%);
+      border: 2px solid #ff8078;
+      color: #ffffff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1;
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 28px;
+      letter-spacing: -0.04em;
+      box-shadow: 0 0 22px rgba(239, 35, 35, 0.62), inset 0 0 10px rgba(255, 220, 220, 0.22);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    .cta-circle:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 34px rgba(255, 58, 48, 0.88);
+    }
+    .syllabus-trigger {
+      position: relative;
+      font-family: var(--serif);
+      font-weight: 700;
+      background: transparent;
+      border: none;
+      color: var(--eva-gold);
+      font-size: 11.5px;
+      padding: 5px 6px;
+      cursor: pointer;
+      width: 100%;
+      letter-spacing: 0.4px;
+    }
+    .syllabus-trigger:hover { background: rgba(255, 148, 16, 0.16); }
+    .syllabus-border-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .syllabus-border-svg rect {
+      fill: none;
+      stroke: #ffb420;
+      stroke-width: 1.6;
+      filter: drop-shadow(0 0 3px rgba(255, 180, 32, 0.6));
+    }
+    .meta-small {
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      text-align: center;
+    }
+    .meta-small a { color: var(--eva-amber); text-decoration: none; }
+
+    /* Emergency News Ticker — Seamless 0% to -50% loop so text is ALWAYS visible immediately! */
+    .ticker-bar {
+      width: 100%;
+      height: 26px;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: #940f0f;
+      border-top: 1px solid var(--eva-amber);
+      display: flex;
+      align-items: center;
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      white-space: nowrap;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      color: #fff;
+      animation: tickerScroll 28s linear infinite;
+    }
+    .ticker-chunk {
+      padding-right: 32px;
+    }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Full 2-Day Syllabus Modal — Authentic EVA NERV Briefing Aesthetic */
+    #syllabus-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(3, 4, 8, 0.88);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    #syllabus-modal.open { display: flex; }
+    .modal-card {
+      width: min(760px, 96vw);
+      max-height: 88vh;
+      max-height: 88dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: radial-gradient(circle at top right, #1c070b 0%, #090b13 62%);
+      border: 2px solid var(--eva-amber);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 28px rgba(239, 35, 35, 0.35);
+    }
+    .modal-inner {
+      padding: 18px 22px 20px 22px;
+    }
+    .modal-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .modal-eyebrow {
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 2px;
+      color: #ff3a2e;
+      text-shadow: 0 0 10px rgba(255, 42, 36, 0.65);
+    }
+    .modal-card h2 {
+      margin: 2px 0 8px 0;
+      font-family: var(--serif);
+      font-weight: 900;
+      color: var(--eva-gold);
+      font-size: 23px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      transform: scaleX(0.88);
+      transform-origin: left center;
+      width: 113%;
+      text-shadow: -1.5px 0 0 rgba(239, 35, 35, 0.7), 1.5px 0 0 rgba(0, 229, 255, 0.45);
+    }
+    .modal-meta {
+      margin: 0 0 12px 0;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      border-bottom: 1px dashed rgba(255, 148, 16, 0.4);
+      padding-bottom: 10px;
+    }
+    .modal-meta .eva-en {
+      color: var(--eva-amber);
+      letter-spacing: 0.8px;
+    }
+    .day-block {
+      background: rgba(14, 17, 29, 0.92);
+      border: 1px solid rgba(255, 66, 56, 0.38);
+      border-left: 4px solid var(--eva-red-glow);
+      padding: 12px 14px;
+      margin: 12px 0;
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 13.5px;
+      line-height: 1.78;
+      color: #e2e8f0;
+    }
+    .day-block.d2 {
+      border-color: rgba(0, 229, 255, 0.35);
+      border-left-color: var(--eva-cyan);
+    }
+    .day-title {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 16px;
+      line-height: 1.3;
+      color: #ff5a50;
+      letter-spacing: -0.01em;
+    }
+    .day-block.d2 .day-title {
+      color: #00e5ff;
+    }
+    .day-badge {
+      display: inline-block;
+      background: var(--eva-red);
+      color: #fff;
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 1px 7px;
+      letter-spacing: 1.5px;
+    }
+    .day-block.d2 .day-badge {
+      background: #0284c7;
+    }
+    .unit-item {
+      margin: 5px 0;
+    }
+    .unit-name {
+      font-family: var(--serif);
+      font-weight: 900;
+      color: var(--eva-gold);
+    }
+    .day-block.d2 .unit-name {
+      color: #7dd3fc;
+    }
+    .modal-foot {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #94a3b8;
+      margin: 10px 0 0 0;
+    }
+    .modal-close {
+      background: var(--eva-red);
+      border: 1px solid #ff8078;
+      color: #fff;
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 12.5px;
+      letter-spacing: 0.6px;
+      padding: 4px 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .modal-close:hover { filter: brightness(1.18); }
+
+    /* Safety spacing for ultra-short desktop browser viewports (<660px tall) so hud-top & magi-box NEVER touch */
+    @media (max-height: 660px) and (min-width: 861px) {
+      .magi-wave-wrap { display: none; }
+      .magi-metrics { display: none; }
+      .magi-node .n-load { display: none; }
+    }
+
+    /* ==================== MOBILE PORTRAIT OVERRIDES (PLACED LAST SO CASCADE ALWAYS WINS!) ==================== */
+    @media (max-width: 860px) {
+      .hazard-bar { height: 7px; flex-shrink: 0; }
+      /* Mobile 85% transparent sheer glass dashboards so 3D objects shine cleanly through! */
+      .hud-top { background: rgba(5, 6, 10, 0.15); opacity: 0.85; }
+      .top-bar-inner { padding: 4px 8px 4px 8px; }
+      .badge-row { gap: 5px; }
+      .eva-tag { font-size: 10px; padding: 1px 6px; font-weight: 900; }
+      .eva-code { font-size: 10.5px; letter-spacing: 1.2px; text-shadow: 0 1px 4px #000; }
+      .main-title {
+        font-family: var(--serif);
+        font-weight: 900;
+        font-size: clamp(15px, 4.4vw, 19px);
+        letter-spacing: -0.03em;
+        transform: scaleX(0.84);
+        transform-origin: left center;
+        white-space: nowrap;
+        width: 116%;
+        text-shadow: -1.5px 0 0 rgba(239, 35, 35, 0.85), 1.5px 0 0 rgba(0, 229, 255, 0.72), 0 1px 6px #000;
+      }
+      .schedule-mini { display: none; }
+
+      .hud-bottom { background: none; padding-bottom: max(env(safe-area-inset-bottom, 0px), 4px); }
+      .deck-grid {
+        grid-template-columns: 1fr 84px;
+        grid-template-rows: auto auto;
+        gap: 4px;
+        padding: 0 6px 4px 6px;
+        align-items: end;
+      }
+      .story-box {
+        grid-column: 1;
+        grid-row: 1;
+        padding: 5px 7px;
+        gap: 3px;
+        background: rgba(6, 8, 14, 0.15);
+        opacity: 0.85;
+        text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98);
+      }
+      .story-header { gap: 4px; }
+      .story-head-left { gap: 5px; }
+      #story-tag { display: none; }
+      .eva-shout {
+        font-weight: 900;
+        font-size: 15px;
+        line-height: 1.15;
+        transform: scaleX(0.82);
+        letter-spacing: -0.03em;
+        text-shadow: 0 0 12px rgba(255, 42, 36, 0.85), 0 1px 4px #000;
+      }
+      .story-sub { display: none; }
+      .story-desc {
+        font-weight: 700;
+        font-size: 10.5px;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .act-tab { font-weight: 700; font-size: 9.5px; padding: 1px 4px; background: rgba(12, 16, 26, 0.25); }
+      .berserk-mini { font-weight: 900; font-size: 9.5px; padding: 1px 5px; background: rgba(52, 16, 92, 0.35); }
+
+      .action-box {
+        grid-column: 2;
+        grid-row: 1;
+        padding: 4px 4px;
+        gap: 4px;
+        background: rgba(6, 8, 14, 0.15);
+        opacity: 0.85;
+      }
+      .sync-badge { font-weight: 900; font-size: 10px; padding: 1px 2px; letter-spacing: 0.2px; }
+      .cta-circle { width: 50px; height: 50px; font-weight: 900; font-size: 20px; border-width: 1.5px; }
+      .syllabus-trigger { font-weight: 900; font-size: 9.5px; padding: 2px 2px; background: rgba(8, 10, 16, 0.22); }
+      .meta-small { display: none; }
+
+      /* Ultra-slim 1-row MAGI switcher bar (85% transparent glass) */
+      .magi-box {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding: 3px 4px;
+        gap: 0;
+        background: rgba(6, 8, 14, 0.15);
+        opacity: 0.85;
+      }
+      .magi-title, .magi-telemetry, .magi-sysbar, .magi-wave-wrap, .magi-metrics, .magi-corner { display: none; }
+      .magi-nodes { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+      .magi-node.top { grid-column: span 1; }
+      .magi-node { padding: 3px 2px; background: rgba(60, 10, 12, 0.25); }
+      .magi-node.green { background: rgba(14, 52, 24, 0.28); }
+      .magi-node .n-id { font-family: var(--eva-en); font-weight: 700; font-size: 10.5px; letter-spacing: 1px; text-shadow: 0 1px 3px #000; }
+      .magi-node .n-st, .magi-node .n-load { display: none; }
+
+      .ticker-bar { height: 22px; flex-shrink: 0; opacity: 0.85; }
+      .ticker-bar.top-ticker { height: 20px; }
+      .ticker-track { font-weight: 700; font-size: 11px; animation-duration: 24s; }
+      .ticker-bar.top-ticker .ticker-track { font-size: 10.5px; animation-duration: 46s; }
+
+      #eva-topright-alert {
+        top: 78px;
+        right: 8px;
+        opacity: 0.88;
+        transform-origin: top right;
+      }
+      .tr-warn-pill { font-size: 9px; padding: 0 5px; letter-spacing: 1px; }
+      .tr-sub-code { display: none; }
+      .tr-kanji { font-size: 16px; }
+
+      /* Syllabus Modal Mobile EVA Typography */
+      #syllabus-modal { padding: 8px; }
+      .modal-card { width: 96vw; max-height: 90dvh; }
+      .modal-inner { padding: 12px 13px 14px 13px; }
+      .modal-eyebrow { font-size: 10.5px; letter-spacing: 1.3px; }
+      .modal-card h2 { font-size: 17.5px; transform: scaleX(0.86); width: 116%; }
+      .modal-meta { font-size: 12px; }
+      .day-block { padding: 9px 10px; font-size: 12.5px; line-height: 1.68; }
+      .day-title { font-size: 14px; }
+      .modal-close { font-size: 11.5px; padding: 3px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Native Zeabur-Hosted DECISIVE BATTLE.mp3 — Instant (<0.1s) preload, starts on Boot Splash & continues seamlessly! -->
+  <audio id="eva-bgm" preload="auto" loop playsinline>
+    <source src="assets/decisive-battle.mp3?v=2" type="audio/mpeg">
+    <source src="../assets/decisive-battle.mp3?v=2" type="audio/mpeg">
+  </audio>
+
+  <!-- ==================== 1. EVA BOOT SPLASH (PLAYS DECISIVE BATTLE MP3 IMMEDIATELY!) ==================== -->
+  <div id="boot-splash">
+    <div class="hazard-bar"></div>
+    <div class="boot-center">
+      <div class="boot-alert">▲ EMERGENCY // PATTERN: RED // CB2BBP002 ▲</div>
+      <div class="boot-kanji" id="boot-kanji">使徒、<span id="boot-kanji-verb">襲來</span></div>
+      <div class="boot-sub">
+        <span class="boot-sub-en">MAGI SYSTEM COMPROMISED</span>
+        <span class="boot-sub-zh">人類資安補完計畫</span>
+      </div>
+
+      <svg class="boot-magi-svg" viewBox="0 0 360 150" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="120,8 240,8 240,56 180,74 120,56" fill="#520a0a" stroke="#ff382e" stroke-width="2.5"/>
+        <text x="180" y="34" fill="#ff5a50" font-size="15" text-anchor="middle">RED-TEAM-1</text>
+        <text x="180" y="53" fill="#fca5a5" font-size="11" text-anchor="middle">COMPROMISED</text>
+
+        <polygon points="16,96 94,76 172,96 172,142 16,142" fill="#520a0a" stroke="#ff382e" stroke-width="2.5"/>
+        <text x="94" y="114" fill="#ff5a50" font-size="15" text-anchor="middle">CODING-2</text>
+        <text x="94" y="132" fill="#fca5a5" font-size="11" text-anchor="middle">COMPROMISED</text>
+
+        <polygon points="188,96 266,76 344,96 344,142 188,142" fill="#0f381b" stroke="#3ee85c" stroke-width="2.5"/>
+        <text x="266" y="114" fill="#3ee85c" font-size="15" text-anchor="middle">QA-AGENT-3</text>
+        <text x="266" y="132" fill="#86efac" font-size="11" text-anchor="middle">RESISTING</text>
+      </svg>
+
+      <div class="boot-course">
+        中華電信學院｜<strong>企業AI轉型經驗分享 - AI時代的資安思維</strong><br>
+        <span class="en-num">115/12/15</span>（二）・<span class="en-num">12/16</span>（三）<span class="en-num">14:00–16:00</span>｜<span class="en-num">Teams</span> 直播｜主講：陳凱翔（<span class="en-num">Wisely Chen</span>）
+      </div>
+
+      <button id="engage-btn" onclick="launchCommandCenter()" aria-label="Enter MAGI System">
+        <img src="assets/at-field-enter.gif?v=4" onerror="this.onerror=null;this.src='../assets/at-field-enter.gif?v=4';" alt="A.T. フィールド全開!! Enter MAGI System">
+      </button>
+      <div class="boot-hint" id="boot-hint">🎧 建議開啟音效</div>
+    </div>
+    <div class="hazard-bar reverse"></div>
+  </div>
+
+  <!-- ==================== 2. REAL-TIME THREE.JS 3D CANVAS ==================== -->
+  <div id="canvas-container"></div>
+  <div class="scanlines"></div>
+
+  <!-- ==================== 3. EVANGELION HUD OVERLAY ==================== -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hazard-bar"></div>
+      <!-- Top Randomized 2026 H2 Cyber-Threat News Ticker -->
+      <div class="ticker-bar top-ticker" id="top-ticker-bar">
+        <div class="ticker-track" id="top-ticker-track">
+          <span class="ticker-chunk" id="top-ticker-a"></span>
+          <span class="ticker-chunk" id="top-ticker-b"></span>
+        </div>
+      </div>
+      <div class="top-bar-inner">
+        <div class="title-cluster">
+          <div class="badge-row">
+            <span class="eva-tag">人類資安補完計畫</span>
+            <span class="eva-code">CB2BBP002 // 中華電信學院</span>
+          </div>
+          <h1 class="main-title">
+            企業AI轉型經驗分享 - AI時代的資安思維
+          </h1>
+          <div class="schedule-mini">
+            <strong>115/12/15(二)・12/16(三) 14:00–16:00</strong> ｜ Teams 直播 ｜ 主講：<strong>陳凱翔（Wisely Chen）</strong> ｜ 無需程式背景
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Right EVA Fluorescent-Flicker Tactical Lore Display (above Registration Box) -->
+    <div id="eva-topright-alert" aria-live="polite">
+      <div class="tr-badge-row">
+        <span class="tr-warn-pill" id="tr-warn-pill">⚠️ ALERT</span>
+        <span class="tr-sub-code" id="tr-sub-code">NERW // TERMINAL DOGMA</span>
+      </div>
+      <div class="tr-kanji" id="tr-kanji">AI使徒突破加密演算法 A.T.力場！</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="deck-grid">
+        <!-- Left: High-Realism NERV MAGI Console + Static EMI Noise + Live Oscilloscope -->
+        <div class="magi-box" id="magi-box">
+          <div class="magi-corner tl"></div>
+          <div class="magi-corner tr"></div>
+          <div class="magi-corner bl"></div>
+          <div class="magi-corner br"></div>
+          <canvas id="magi-noise-canvas"></canvas>
+
+          <div class="magi-sysbar">
+            <span class="magi-rec"><span class="rec-dot"></span>MAGI-01</span>
+            <span id="magi-clock">T+00:00:00</span>
+            <span class="magi-pwr">INT</span>
+          </div>
+
+          <div class="magi-title">
+            <span id="magi-hdr">MAGI // COMPROMISED</span>
+            <span class="magi-hint">拖曳/滾輪</span>
+          </div>
+
+          <div class="magi-wave-wrap">
+            <canvas id="magi-wave-canvas"></canvas>
+          </div>
+
+          <div class="magi-metrics">
+            <div class="magi-metric"><span>PKT</span><b class="crit" id="m-pkt">48.2K</b></div>
+            <div class="magi-metric"><span>FLX</span><b id="m-flux">9.4kV</b></div>
+            <div class="magi-metric"><span>SHD</span><b class="ok" id="m-shld">62%</b></div>
+          </div>
+
+          <div class="magi-telemetry">
+            <div class="t-line" id="pill-c2">▲ [C2] 雷天使型 AI 使徒・雷射轟擊中</div>
+            <div class="t-line" id="pill-c1">▲ [C1] 左下邊陲閘口彈開・紅流直竄核心</div>
+            <div class="t-line cyan" id="pill-c4">◆ [C3/C4] 右側系統方陣・QA Agent 自動補洞</div>
+          </div>
+          <div class="magi-nodes">
+            <div class="magi-node top" id="magi-1" onclick="jumpToAct(0)">
+              <div class="n-id">RED-TEAM-1</div>
+              <div class="n-st" id="magi-1-st">COMPROMISED</div>
+              <div class="n-load" id="magi-1-load">MELCHIOR // ERR_0x7F</div>
+            </div>
+            <div class="magi-node" id="magi-2" onclick="jumpToAct(1)">
+              <div class="n-id">CODING-2</div>
+              <div class="n-st" id="magi-2-st">COMPROMISED</div>
+              <div class="n-load" id="magi-2-load">BALTHASAR // 98%</div>
+            </div>
+            <div class="magi-node green" id="magi-3" onclick="jumpToAct(2)">
+              <div class="n-id">QA-AGENT-3</div>
+              <div class="n-st" id="magi-3-st">RESISTING</div>
+              <div class="n-load" id="magi-3-load">CASPER // 84%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Compact Half-Height 4-Act Story Box with Berserk Trigger in Top-Right -->
+        <div class="story-box" id="story-box">
+          <div class="story-header">
+            <div class="story-head-left">
+              <span class="eva-shout" id="story-shout">使徒侵入MAGI系統！</span>
+              <span style="font-size:10.5px; color:var(--eva-amber);" id="story-tag">ACT 01 / 04</span>
+            </div>
+            <div class="story-head-right">
+              <div class="act-tabs">
+                <button class="act-tab active" onclick="jumpToAct(0)">01 攻守失衡</button>
+                <button class="act-tab" onclick="jumpToAct(1)">02 RSA警訊</button>
+                <button class="act-tab" onclick="jumpToAct(2)">03 紅軍補洞</button>
+                <button class="act-tab" onclick="jumpToAct(3)">04 召集令</button>
+              </div>
+              <button id="btn-berserk" class="berserk-mini" onclick="toggleBerserk()">⚡ 初號機暴走（全防壁展開）</button>
+            </div>
+          </div>
+          <div class="story-sub" id="story-sub">警訊 01｜2026 攻守徹底失衡：核心防得再好，邊陲也能開門</div>
+          <div class="story-desc" id="story-desc">
+            CVE 暴衝 <strong>86,292</strong>・修補拉長至 <strong>43 天</strong>！左下角邊陲服務閘口已被 AI 探針掃開，紅流直逼企業核心。
+          </div>
+        </div>
+
+        <!-- Right: Dynamic Sync Rate + Compact Red Circular Registration Button + Clean Details -->
+        <div class="action-box">
+          <div class="sync-badge sync-green" id="sync-meter" style="width:100%; text-align:center;">同步率 128%</div>
+          <a class="cta-circle" href="https://tis12.cht.com.tw/jap/tis/classDoneQueryByPro.jsp?classid=CB2BBP002" target="_blank">
+            報名
+          </a>
+          <button class="syllabus-trigger" id="btn-syllabus" onclick="openSyllabus()">
+            查看課程大綱
+            <svg class="syllabus-border-svg" id="syllabus-border-svg" aria-hidden="true">
+              <rect id="syllabus-dash-rect" x="1" y="1" width="100" height="24" />
+            </svg>
+          </button>
+          <div class="meta-small">
+            本課程使用Teams錄影<br>
+            講義將於報到後提供<br>
+            導師：黃建豪｜02-29639386<br>
+            <a href="mailto:maxhuang@cht.com.tw">maxhuang@cht.com.tw</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Continuous 60fps EVA Emergency News Ticker (duplicated chunks = instant visible + zero blank gap!) -->
+      <div class="ticker-bar">
+        <div class="ticker-track">
+          <span class="ticker-chunk">▲ 緊急快報：使徒侵入MAGI系統！2026 年底全台跨產業 AI 自動化攻防升溫（金融、電商、外圍服務與 RSA 遷移） ▲ 企業AI轉型經驗分享 - AI時代的資安思維（CB2BBP002）｜115/12/15（二）・12/16（三）14:00–16:00 Teams 直播 ▲ 主講：陳凱翔（Wisely Chen）｜無需程式與滲透背景 ▲ 本課程使用Teams錄影，講義將於報到後提供 ▲ 導師：黃建豪 02-29639386 maxhuang@cht.com.tw</span>
+          <span class="ticker-chunk">▲ 緊急快報：使徒侵入MAGI系統！2026 年底全台跨產業 AI 自動化攻防升溫（金融、電商、外圍服務與 RSA 遷移） ▲ 企業AI轉型經驗分享 - AI時代的資安思維（CB2BBP002）｜115/12/15（二）・12/16（三）14:00–16:00 Teams 直播 ▲ 主講：陳凱翔（Wisely Chen）｜無需程式與滲透背景 ▲ 本課程使用Teams錄影，講義將於報到後提供 ▲ 導師：黃建豪 02-29639386 maxhuang@cht.com.tw</span>
+        </div>
+      </div>
+      <div class="hazard-bar reverse"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. FULL SYLLABUS MODAL ==================== -->
+  <div id="syllabus-modal" onclick="if(event.target===this) closeSyllabus()">
+    <div class="modal-card">
+      <div class="hazard-bar"></div>
+      <div class="modal-inner">
+        <div class="modal-top-row">
+          <div class="modal-eyebrow">▲ NERW // MAGI CURRICULUM FILE // CB2BBP002 ▲</div>
+          <button class="modal-close" onclick="closeSyllabus()">✕ 關閉</button>
+        </div>
+        <h2>企業AI轉型經驗分享 - AI時代的資安思維</h2>
+        <p class="modal-meta">
+          主講：陳凱翔（<span class="eva-en">Wisely Chen</span>）｜時間：<span class="eva-en">115/12/15</span>（二）、<span class="eva-en">12/16</span>（三）<span class="eva-en">14:00–16:00</span>（<span class="eva-en">Teams</span> 直播）｜無需程式背景
+        </p>
+
+        <div class="day-block">
+          <div class="day-title">
+            <span class="day-badge">DAY 01</span>
+            <span>12/15（二）14:00–16:00 — 建立資安判斷力、RSA 警訊與 ARTEX 流程</span>
+          </div>
+          <div class="unit-item"><span class="unit-name">• 單元一｜目前趨勢：AI 如何影響資安（0.5 hr）</span>：拆解 91APP 等台日韓實戰事件的事實、推論與待驗證；釐清個資賠償與 12/2 RSA/PQC 遷移盤點。</div>
+          <div class="unit-item"><span class="unit-name">• 單元二｜PM 與每位員工的資安必備知識與思維（0.5 hr）</span>：掌握資產、權限、AI 資料邊界，事件發生時 3 分鐘問出關鍵四題。</div>
+          <div class="unit-item"><span class="unit-name">• 單元三｜看懂 ARTEX：AI 如何把資安任務串成工作流程（1.0 hr）</span>：圖解 Planner、Workers 與紅軍流水線分工，抓出人工核准關鍵關卡。</div>
+        </div>
+
+        <div class="day-block d2">
+          <div class="day-title">
+            <span class="day-badge">DAY 02</span>
+            <span>12/16（三）14:00–16:00 — AI 資安模型 Demo 與日常治理落地</span>
+          </div>
+          <div class="unit-item"><span class="unit-name">• 單元四｜AI 資安模型：理解能力、限制與導入條件（0.5 hr）</span>：白話解析消融與資安微調原理，辨別誤報與導入評估必問清單。</div>
+          <div class="unit-item"><span class="unit-name">• 單元五｜AI 資安模型 Demo 與演練：自動滲透到自動補洞（1.0 hr）</span>：直擊自動偵察、Coding Agent 候選補洞與 QA Agent 回歸驗收，演練「今天要上線還是暫緩？」決策單。</div>
+          <div class="unit-item"><span class="unit-name">• 單元六｜日常 AI 資安治理（0.5 hr）</span>：帶走 CBOM 加密資產清冊 與 30/90/365 天改善路線圖。</div>
+        </div>
+
+        <p class="modal-foot">
+          ※ 本課程使用Teams錄影<br>
+          講義將於報到後提供｜課程導師：黃建豪（02-29639386 maxhuang@cht.com.tw）
+        </p>
+      </div>
+      <div class="hazard-bar reverse"></div>
+    </div>
+  </div>
+
+  <!-- Local Offline-Safe Three.js UMD -->
+  <script src="vendor/three.min.js"></script>
+  <script>
+    // =====================================================================
+    // 1. FOUR-ACT EVANGELION NARRATIVE & CAMERA CHOREOGRAPHY
+    // =====================================================================
+    const ACTS = [
+      {
+        tag: "ACT 01 / 04",
+        color: "#ff4238",
+        shout: "使徒侵入MAGI系統！",
+        sub: "警訊 01｜2026 攻守徹底失衡：核心防得再好，邊陲也能開門",
+        desc: "2026 同期 CVE 暴衝至 <strong>86,292</strong>，修補中位數拉長至 <strong>43 天</strong>！左下角邊陲服務閘口已被 AI 探針掃開，紅流直逼企業核心。",
+        cam: { theta: -0.42, phi: 1.18, dist: 9.2, target: [-1.0, -0.1, -0.2] },
+        magiHdr: "MAGI // COMPROMISED",
+        magi: [
+          { cls: "", st: "COMPROMISED" },
+          { cls: "", st: "COMPROMISED" },
+          { cls: "green", st: "RESISTING" }
+        ]
+      },
+      {
+        tag: "ACT 02 / 04",
+        color: "#ff9410",
+        shout: "精神污染・制御不能",
+        sub: "警訊 02｜12/2 RSA 遷移警訊：量子編譯成本大降 78.6%",
+        desc: "12/2 NSA 要求加速 PQC 遷移！拆穿「破解 RSA」證據邊界，帶回企業級 <strong>CBOM 加密資產清冊</strong>與遷移節奏。",
+        cam: { theta: 0.08, phi: 1.22, dist: 7.5, target: [0.0, 0.15, -0.3] },
+        magiHdr: "MAGI // RSA ALERT",
+        magi: [
+          { cls: "amber", st: "RSA ALERT" },
+          { cls: "", st: "CONTROL LOST" },
+          { cls: "amber", st: "AUDITING" }
+        ]
+      },
+      {
+        tag: "ACT 03 / 04",
+        color: "#3ee85c",
+        shout: "初號機暴走・全防壁展開！",
+        sub: "反制 03｜AI 紅軍自動滲透 → Coding & QA Agent 自動補洞",
+        desc: "實測 AI 補洞僅 <strong>26.0%</strong> 完整修復且不破業務！現場直擊 ARTEX 紅軍流水線與「今天上線還是暫緩？」實戰驗收。",
+        cam: { theta: 0.60, phi: 1.15, dist: 8.6, target: [1.4, -0.1, -0.2] },
+        magiHdr: "MAGI // COUNTER-STRIKE",
+        magi: [
+          { cls: "purple", st: "RED SCAN" },
+          { cls: "cyan", st: "PATCHING" },
+          { cls: "green", st: "VERIFYING" }
+        ]
+      },
+      {
+        tag: "ACT 04 / 04",
+        color: "#00e5ff",
+        shout: "崩壞‧沉默？還是立即應戰",
+        sub: "人類資安補完計畫｜無需程式背景・全公司限額 150 位",
+        desc: "<strong>115/12/15(二)・12/16(三) 14:00–16:00</strong> Teams 直播，陳凱翔（Wisely Chen）主講。",
+        cam: { theta: 0.0, phi: 1.12, dist: 10.6, target: [0.0, 0.0, 0.0] },
+        magiHdr: "MAGI // ALL SYSTEMS GO",
+        magi: [
+          { cls: "green", st: "SYNC READY" },
+          { cls: "green", st: "DEFENSE ON" },
+          { cls: "green", st: "READY" }
+        ]
+      }
+    ];
+
+    let currentAct = 0;
+    let berserkMode = false;
+    let actTimer = 0;
+    let manualIdleTimer = 0; // pauses auto-tour smoothly while user drags/zooms!
+    const ACT_DURATION = 5.5;
+
+    // =====================================================================
+    // 2. DYNAMIC SYNC RATE ENGINE (Random 0%~400% every 3~10 seconds, 5 Tiers!)
+    //    0~29%: blinking dark red | 30~59%: light red | 60~80%: yellow
+    //    81~200%: green | 201~400%: blinking bright red
+    // =====================================================================
+    let syncTimeout = null;
+    function setSyncRate(val) {
+      const el = document.getElementById('sync-meter');
+      el.textContent = `同步率 ${val}%`;
+      el.classList.remove('sync-dark-red', 'sync-light-red', 'sync-yellow', 'sync-green', 'sync-bright-red');
+      if (val <= 29) {
+        el.classList.add('sync-dark-red');
+      } else if (val <= 59) {
+        el.classList.add('sync-light-red');
+      } else if (val <= 80) {
+        el.classList.add('sync-yellow');
+      } else if (val <= 200) {
+        el.classList.add('sync-green');
+      } else {
+        el.classList.add('sync-bright-red');
+      }
+    }
+
+    function scheduleNextSync() {
+      if (syncTimeout) clearTimeout(syncTimeout);
+      const delayMs = 3000 + Math.random() * 7000; // 3s ~ 10s random interval
+      syncTimeout = setTimeout(() => {
+        const nextVal = Math.floor(Math.random() * 401); // 0 ~ 400 inclusive
+        setSyncRate(nextVal);
+        scheduleNextSync();
+      }, delayMs);
+    }
+
+    // =====================================================================
+    // 3. NATIVE MP3 BGM (DECISIVE BATTLE.mp3 hosted on Zeabur — <0.1s start!)
+    //    Starts right on Boot Splash & continues 100% seamlessly into 3D HUD!
+    // =====================================================================
+    const evaBgm = document.getElementById('eva-bgm');
+    let bgmPlaying = false;
+
+    function updateBootAudioHint() {
+      const hint = document.getElementById('boot-hint');
+      if (!hint) return;
+      if (bgmPlaying) {
+        hint.textContent = '🎧 建議開啟音效';
+        hint.style.color = '#cbd5e1';
+      } else {
+        hint.textContent = '🎧 建議開啟音效（輕觸畫面啟動配樂）';
+        hint.style.color = '#ffd14c';
+      }
+    }
+
+    if (evaBgm) {
+      evaBgm.volume = 0.92;
+      evaBgm.addEventListener('playing', () => {
+        bgmPlaying = true;
+        updateBootAudioHint();
+      });
+    }
+
+    function ensureBGMPlaying() {
+      if (!evaBgm) return;
+      // Already playing from Boot Splash -> DO NOT touch/restart! Seamless continuation!
+      if (!evaBgm.paused && !evaBgm.ended) {
+        bgmPlaying = true;
+        return;
+      }
+      const p = evaBgm.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          bgmPlaying = true;
+          updateBootAudioHint();
+        }).catch(() => {
+          bgmPlaying = false;
+          updateBootAudioHint();
+        });
+      }
+    }
+
+    // Attempt immediate autoplay right on "使徒、襲來 / 使徒、侵入" boot splash!
+    ensureBGMPlaying();
+
+    // If browser strictly blocks unmuted cold autoplay, the VERY FIRST tap/click/key anywhere
+    // immediately ignites the already-preloaded MP3 in <50ms!
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
+      window.addEventListener(evt, () => {
+        if (!bgmPlaying) ensureBGMPlaying();
+      }, { capture: true, passive: true });
+    });
+
+    function startYouTubeBGM() {
+      ensureBGMPlaying();
+    }
+
+    // =====================================================================
+    // 4. PHOTOREALISTIC 60FPS THREE.JS PBR EVANGELION 3D WAR-ROOM SCENE
+    //    (Optimized for silky-smooth 60fps dragging & zooming on all GPUs!)
+    // =====================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030408);
+    scene.fog = new THREE.FogExp2(0x050710, 0.036);
+
+    function getPortraitScale() {
+      const asp = window.innerWidth / Math.max(1, window.innerHeight);
+      return asp < 0.85 ? 1.58 : (asp < 1.15 ? 1.22 : 1.0);
+    }
+    function getPortraitYOffset() {
+      return (window.innerWidth < window.innerHeight) ? -0.35 : 0.0;
+    }
+    function updateCameraFraming() {
+      const w = window.innerWidth;
+      const h = Math.max(1, window.innerHeight);
+      const asp = w / h;
+      camera.fov = asp < 1 ? 54 : 44;
+      camera.aspect = asp;
+      if (asp < 1) {
+        // Portrait mobile: lift 3D scene ~22% higher so it sits cleanly above the sheer bottom dashboard!
+        camera.setViewOffset(w, h, 0, Math.round(h * 0.22), w, h);
+      } else {
+        // Desktop: gently lift 3D scene ~8% higher so bottom dashboard never clips the lower fortress & bunker!
+        camera.setViewOffset(w, h, 0, Math.round(h * 0.08), w, h);
+      }
+      camera.updateProjectionMatrix();
+    }
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 140);
+    updateCameraFraming();
+    const camState = {
+      theta: 0.85, phi: 0.72, dist: 19.5 * getPortraitScale(),
+      tx: 0, ty: getPortraitYOffset(), tz: 0,
+      targetTheta: -0.42, targetPhi: 1.15, targetDist: 9.2 * getPortraitScale(),
+      ttx: -0.6, tty: -0.1 + getPortraitYOffset(), ttz: -0.2
+    };
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    // Cap DPR to 1.25 for silky-smooth 60fps drag & zoom even on integrated corporate laptop GPUs
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
+    renderer.physicallyCorrectLights = true;
+    container.appendChild(renderer.domElement);
+
+    // Procedural HDR Environment Map (PMREM)
+    function buildStudioEnvMap() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x05070e);
+      const panelGeo = new THREE.PlaneGeometry(10, 6);
+      [
+        { pos: [-12, 5, 4], rot: [0, Math.PI / 2, 0], col: 0xff2818, scale: [1.4, 1.2, 1] },
+        { pos: [12, 4, 4], rot: [0, -Math.PI / 2, 0], col: 0x00c8ff, scale: [1.4, 1.2, 1] },
+        { pos: [0, 12, 2], rot: [Math.PI / 2, 0, 0], col: 0x9ec5ff, scale: [1.8, 1.2, 1] },
+        { pos: [0, 3, -14], rot: [0, 0, 0], col: 0xff6e10, scale: [2.0, 0.8, 1] },
+      ].forEach(p => {
+        const m = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: p.col }));
+        m.position.set(...p.pos); m.rotation.set(...p.rot); m.scale.set(...p.scale);
+        envScene.add(m);
+      });
+      const envTex = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+      return envTex;
+    }
+    scene.environment = buildStudioEnvMap();
+
+    // Procedural PBR Canvas Textures
+    function makeArmorTextures(baseHex, accentHex, addSlits) {
+      const cA = document.createElement('canvas'); cA.width = 512; cA.height = 512;
+      const gA = cA.getContext('2d');
+      const cB = document.createElement('canvas'); cB.width = 512; cB.height = 512;
+      const gB = cB.getContext('2d');
+      const cE = document.createElement('canvas'); cE.width = 512; cE.height = 512;
+      const gE = cE.getContext('2d');
+
+      gA.fillStyle = baseHex; gA.fillRect(0, 0, 512, 512);
+      gB.fillStyle = '#808080'; gB.fillRect(0, 0, 512, 512);
+      gE.fillStyle = '#000000'; gE.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512;
+        const w = 4 + Math.random() * 26, v = Math.random() > 0.5 ? 255 : 0;
+        gA.fillStyle = `rgba(${v},${v},${v},0.032)`; gA.fillRect(x, y, w, 1.5);
+        gB.fillStyle = `rgba(${v},${v},${v},0.08)`; gB.fillRect(x, y, w, 2);
+      }
+
+      gA.strokeStyle = 'rgba(0,0,0,0.58)'; gA.lineWidth = 3;
+      gB.strokeStyle = '#181818'; gB.lineWidth = 4;
+      for (let y = 0; y < 512; y += 64) {
+        gA.beginPath(); gA.moveTo(0, y); gA.lineTo(512, y); gA.stroke();
+        gB.beginPath(); gB.moveTo(0, y); gB.lineTo(512, y); gB.stroke();
+        for (let x = (y % 128 === 0 ? 0 : 64); x < 512; x += 128) {
+          gA.beginPath(); gA.moveTo(x, y); gA.lineTo(x, y + 64); gA.stroke();
+          gB.beginPath(); gB.moveTo(x, y); gB.lineTo(x, y + 64); gB.stroke();
+          gB.fillStyle = '#d0d0d0';
+          gB.fillRect(x + 8, y + 8, 4, 4); gB.fillRect(x + 114, y + 8, 4, 4);
+          gB.fillRect(x + 8, y + 52, 4, 4); gB.fillRect(x + 114, y + 52, 4, 4);
+        }
+      }
+      if (addSlits) {
+        gE.fillStyle = accentHex;
+        for (let row = 0; row < 4; row++) {
+          const sy = 90 + row * 110;
+          gE.fillRect(44, sy, 160, 7); gE.fillRect(280, sy, 180, 7);
+        }
+      }
+      const map = new THREE.CanvasTexture(cA); map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      const bump = new THREE.CanvasTexture(cB); bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+      const emis = new THREE.CanvasTexture(cE); emis.wrapS = emis.wrapT = THREE.RepeatWrapping;
+      return { map, bump, emis };
+    }
+
+    function makeWetConcreteTextures() {
+      const cC = document.createElement('canvas'); cC.width = 512; cC.height = 512;
+      const gC = cC.getContext('2d');
+      const cR = document.createElement('canvas'); cR.width = 512; cR.height = 512;
+      const gR = cR.getContext('2d');
+
+      gC.fillStyle = '#0c0f16'; gC.fillRect(0, 0, 512, 512);
+      gR.fillStyle = '#9a9a9a'; gR.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 40; i++) {
+        const px = Math.random() * 512, py = Math.random() * 512, r = 24 + Math.random() * 72;
+        const grad = gR.createRadialGradient(px, py, 2, px, py, r);
+        grad.addColorStop(0, 'rgba(12,12,12,0.92)');
+        grad.addColorStop(0.65, 'rgba(28,28,28,0.6)');
+        grad.addColorStop(1, 'rgba(154,154,154,0)');
+        gR.fillStyle = grad; gR.beginPath(); gR.arc(px, py, r, 0, Math.PI * 2); gR.fill();
+      }
+      gC.strokeStyle = 'rgba(255,110,20,0.22)'; gC.lineWidth = 2;
+      for (let i = 0; i < 512; i += 128) {
+        gC.beginPath(); gC.moveTo(i, 0); gC.lineTo(i, 512); gC.stroke();
+        gC.beginPath(); gC.moveTo(0, i); gC.lineTo(512, i); gC.stroke();
+      }
+      for (let i = 0; i < 3200; i++) {
+        const v = Math.random() > 0.5 ? 40 : 0;
+        gC.fillStyle = `rgba(${v},${v},${v},0.14)`;
+        gC.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      const map = new THREE.CanvasTexture(cC); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(9, 9);
+      const rough = new THREE.CanvasTexture(cR); rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(6, 6);
+      return { map, rough };
+    }
+
+    function makeServerRackTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#0b0e15'; g.fillRect(0, 0, 256, 512);
+      for (let y = 12; y < 498; y += 26) {
+        g.fillStyle = '#151b28'; g.fillRect(14, y, 228, 20);
+        g.fillStyle = '#06080d';
+        for (let x = 22; x < 160; x += 8) g.fillRect(x, y + 4, 4, 12);
+        for (let k = 0; k < 5; k++) {
+          const cols = ['#00e5ff', '#3ee85c', '#ff9410', '#ff2828'];
+          g.fillStyle = cols[(y + k) % cols.length];
+          g.fillRect(172 + k * 12, y + 7, 6, 5);
+        }
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeGlowSpriteTex(innerCol, outerCol) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+      gr.addColorStop(0, innerCol);
+      gr.addColorStop(0.35, outerCol);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const steelTex = makeArmorTextures('#1a202f', '#ff8c1a', true);
+    const concreteTex = makeArmorTextures('#181a22', '#ff6414', false);
+    const purpleTex = makeArmorTextures('#2f1159', '#3ee85c', false);
+    const floorTex = makeWetConcreteTextures();
+    const serverEmisTex = makeServerRackTexture();
+
+    // Cinema Lighting
+    scene.add(new THREE.HemisphereLight(0x4b6a9e, 0x160b0a, 0.88));
+    const keyLight = new THREE.DirectionalLight(0xdbeafe, 2.8);
+    keyLight.position.set(4, 11, 7);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(512, 512);
+    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 32;
+    keyLight.shadow.camera.left = -8; keyLight.shadow.camera.right = 8;
+    keyLight.shadow.camera.top = 8; keyLight.shadow.camera.bottom = -8;
+    scene.add(keyLight);
+
+    const alertLight = new THREE.PointLight(0xff1e18, 22, 20, 1.8);
+    alertLight.position.set(-4.2, 3.0, 2.4);
+    scene.add(alertLight);
+
+    const cyanLight = new THREE.PointLight(0x00e0ff, 18, 18, 1.8);
+    cyanLight.position.set(4.5, 2.6, 2.2);
+    scene.add(cyanLight);
+
+    const unit01Light = new THREE.PointLight(0x3ee85c, 10, 16, 1.8);
+    unit01Light.position.set(0, 2.5, -2.8);
+    scene.add(unit01Light);
+
+    const backAmberRim = new THREE.PointLight(0xff6b0a, 24, 24, 1.6);
+    backAmberRim.position.set(0, 3.8, -6.5);
+    scene.add(backAmberRim);
+
+    // Rain-slicked wet concrete floor (fast PBR roughness puddles, zero heavy floor bump pass)
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex.map, roughnessMap: floorTex.rough,
+      metalness: 0.58, roughness: 0.70
+    });
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(54, 54), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = -1.4;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const gridHelper = new THREE.GridHelper(34, 26, 0xff5a10, 0x5c1906);
+    gridHelper.position.y = -1.392;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.42;
+    scene.add(gridHelper);
+
+    const matArmor = new THREE.MeshStandardMaterial({
+      map: steelTex.map, bumpMap: steelTex.bump, bumpScale: 0.035,
+      emissive: 0xff7b14, emissiveMap: steelTex.emis, emissiveIntensity: 0.9,
+      metalness: 0.86, roughness: 0.34
+    });
+    const matConcrete = new THREE.MeshStandardMaterial({
+      map: concreteTex.map, bumpMap: concreteTex.bump, bumpScale: 0.055,
+      metalness: 0.22, roughness: 0.78
+    });
+    const matPurple = new THREE.MeshStandardMaterial({
+      map: purpleTex.map, bumpMap: purpleTex.bump, bumpScale: 0.03,
+      metalness: 0.82, roughness: 0.26, emissive: 0x16052e, emissiveIntensity: 0.45
+    });
+    const matGreenGlow = new THREE.MeshStandardMaterial({ color: 0x3ee85c, emissive: 0x26e84c, emissiveIntensity: 2.6 });
+    const matRedGlow = new THREE.MeshStandardMaterial({ color: 0xff2828, emissive: 0xff1a1a, emissiveIntensity: 3.0 });
+    const matWhiteHot = new THREE.MeshBasicMaterial({ color: 0xfff3ee });
+    const matLaserSheath = new THREE.MeshBasicMaterial({ color: 0xff1e24, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false });
+    const matAmberGlow = new THREE.MeshStandardMaterial({ color: 0xff8c08, emissive: 0xff6e00, emissiveIntensity: 2.4, transparent: true, opacity: 0.92 });
+    const matCyanGlow = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00d4ff, emissiveIntensity: 2.6 });
+
+    // Background Neo-Tokyo-3 Skyscraper Silhouettes
+    [
+      [-6.8, -6.5, 4.4, 1.5, 1.4], [-4.6, -7.8, 5.8, 1.7, 1.5], [-2.2, -8.5, 6.4, 1.5, 1.5],
+      [2.6, -8.2, 6.0, 1.6, 1.4], [5.0, -7.2, 4.9, 1.7, 1.4], [7.2, -5.8, 3.8, 1.4, 1.3]
+    ].forEach(([sx, sz, sh, sw, sd]) => {
+      const bld = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, sd), matConcrete);
+      bld.position.set(sx, -1.4 + sh * 0.5, sz);
+      scene.add(bld);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), matRedGlow);
+      beacon.position.set(sx, -1.4 + sh + 0.08, sz);
+      scene.add(beacon);
+    });
+
+    // Center: GeoFront Armored Pyramid Fortress + Unit-01 Pylons
+    const coreGroup = new THREE.Group();
+    scene.add(coreGroup);
+
+    const basePlinth1 = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.25, 0.24, 6), matConcrete);
+    basePlinth1.position.y = -1.28; basePlinth1.receiveShadow = true; basePlinth1.castShadow = true;
+    coreGroup.add(basePlinth1);
+
+    const basePlinth2 = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.76, 0.24, 6), matArmor);
+    basePlinth2.position.y = -1.04; basePlinth2.receiveShadow = true; basePlinth2.castShadow = true;
+    coreGroup.add(basePlinth2);
+
+    const pyramid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 1.38, 1.85, 4), matArmor);
+    pyramid.position.y = -0.02; pyramid.rotation.y = Math.PI / 4;
+    pyramid.castShadow = true; pyramid.receiveShadow = true;
+    coreGroup.add(pyramid);
+
+    [45, 135, 225, 315].forEach(deg => {
+      const a = (deg * Math.PI) / 180;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.62, 0.28), matConcrete);
+      rib.position.set(Math.cos(a) * 0.96, -0.22, Math.sin(a) * 0.96);
+      rib.rotation.y = -a; rib.castShadow = true;
+      coreGroup.add(rib);
+    });
+
+    const coreCap = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.16, 6), matGreenGlow);
+    coreCap.position.y = 0.95;
+    coreGroup.add(coreCap);
+
+    [-1, 1].forEach(sgn => {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.05, 0.48), matPurple);
+      pylon.position.set(sgn * 1.32, 0.06, 0.05); pylon.rotation.z = sgn * -0.17; pylon.castShadow = true;
+      coreGroup.add(pylon);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.62, 0.05), matGreenGlow);
+      stripe.position.set(sgn * 1.29, 0.08, 0.30); stripe.rotation.z = sgn * -0.17;
+      coreGroup.add(stripe);
+      [-0.55, 0.05, 0.62].forEach(by => {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.10, 0.54), matConcrete);
+        band.position.set(sgn * (1.32 - by * 0.17), by + 0.06, 0.05); band.rotation.z = sgn * -0.17;
+        coreGroup.add(band);
+      });
+    });
+
+    // Front-Center: Translucent Shimmering Octagonal A.T. Field
+    const atGroup = new THREE.Group();
+    atGroup.position.set(0, 0.26, 1.28);
+    atGroup.rotation.set(0.06, -0.12, 0);
+    scene.add(atGroup);
+
+    const atMembraneMat = new THREE.MeshBasicMaterial({
+      color: 0xff6e0a, transparent: true, opacity: 0.15, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const atMembrane = new THREE.Mesh(new THREE.CircleGeometry(1.58, 8), atMembraneMat);
+    atMembrane.rotation.z = Math.PI / 8;
+    atGroup.add(atMembrane);
+
+    const atRings = [];
+    [1.56, 1.18, 0.82, 0.46].forEach((rad, i) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.022 - i * 0.002, 10, 8), matAmberGlow.clone());
+      ring.position.z = i * 0.12; ring.rotation.z = Math.PI / 8;
+      atGroup.add(ring);
+      atRings.push(ring);
+    });
+
+    const berserkDomeMat = new THREE.MeshBasicMaterial({
+      color: 0x3ee85c, wireframe: true, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending
+    });
+    const berserkDome = new THREE.Mesh(new THREE.IcosahedronGeometry(2.85, 2), berserkDomeMat);
+    berserkDome.position.set(0, 0.15, 0);
+    scene.add(berserkDome);
+
+    // Upper-Left (C2): Translucent Sapphire Ramiel + Molten Core + Dual-Layer Laser + Sparks
+    const angelGroup = new THREE.Group();
+    angelGroup.position.set(-2.65, 1.62, 0.35);
+    scene.add(angelGroup);
+
+    const angelMat = new THREE.MeshStandardMaterial({
+      color: 0x0a38b8, metalness: 0.78, roughness: 0.07,
+      transparent: true, opacity: 0.78, emissive: 0x061b66, emissiveIntensity: 0.75
+    });
+    angelGroup.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.92, 0), angelMat));
+    const angelInnerCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 2), matRedGlow);
+    angelGroup.add(angelInnerCore);
+    angelGroup.add(new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.935, 0),
+      new THREE.MeshBasicMaterial({ color: 0xff2824, wireframe: true, transparent: true, opacity: 0.85 })
+    ));
+
+    function makeBeam(p1, p2, radius, mat) {
+      const v1 = new THREE.Vector3(...p1), v2 = new THREE.Vector3(...p2);
+      const dist = v1.distanceTo(v2);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, dist, 12), mat);
+      mesh.position.copy(v1).add(v2).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
+      return mesh;
+    }
+    const laserStart = [-2.12, 1.22, 0.65];
+    const laserEnd = [-0.14, 0.28, 1.54];
+    const angelLaser = new THREE.Group();
+    angelLaser.add(makeBeam(laserStart, laserEnd, 0.022, matWhiteHot));
+    angelLaser.add(makeBeam(laserStart, laserEnd, 0.075, matLaserSheath));
+    scene.add(angelLaser);
+
+    const impactFlare = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowSpriteTex('rgba(255,250,240,1)', 'rgba(255,60,20,0.65)'),
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    impactFlare.position.set(...laserEnd);
+    impactFlare.scale.set(1.15, 1.15, 1);
+    scene.add(impactFlare);
+
+    // 65 Physics Sparks bouncing off the wet concrete floor
+    const SPARK_N = 65;
+    const sparkGeo = new THREE.BufferGeometry();
+    const sparkPos = new Float32Array(SPARK_N * 3);
+    const sparkVel = [];
+    function resetSpark(i) {
+      sparkPos[i * 3] = laserEnd[0] + (Math.random() - 0.5) * 0.12;
+      sparkPos[i * 3 + 1] = laserEnd[1] + (Math.random() - 0.5) * 0.12;
+      sparkPos[i * 3 + 2] = laserEnd[2] + (Math.random() - 0.5) * 0.08;
+      sparkVel[i] = {
+        vx: (Math.random() - 0.5) * 3.8, vy: Math.random() * 2.8 - 0.3,
+        vz: 0.6 + Math.random() * 2.8, life: Math.random()
+      };
+    }
+    for (let i = 0; i < SPARK_N; i++) resetSpark(i);
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkPoints = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+      color: 0xffb84d, size: 0.085, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    scene.add(sparkPoints);
+
+    // Orbiting (C2): 6 Obsidian AI Swarm Probes
+    const swarmGroup = new THREE.Group();
+    swarmGroup.position.set(0, 0.9, 0);
+    swarmGroup.rotation.set(0.22, 0, -0.15);
+    scene.add(swarmGroup);
+
+    const swarmProbes = [];
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const pGroup = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.48, 4), matArmor);
+      body.rotation.x = Math.PI / 2;
+      pGroup.add(body);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), matRedGlow);
+      eye.position.z = 0.24;
+      pGroup.add(eye);
+      pGroup.userData = { angle: ang, rad: 3.15 + (i % 2) * 0.45, yOff: (i % 2 === 0 ? 0.35 : -0.3) };
+      swarmGroup.add(pGroup);
+      swarmProbes.push(pGroup);
+    }
+
+    // Lower-Left (C1): Peripheral Blast Bunker + Breached Hatch + Armored Conduit
+    const bunkerGroup = new THREE.Group();
+    bunkerGroup.position.set(-2.95, -0.92, 0.95);
+    bunkerGroup.rotation.y = 0.45;
+    scene.add(bunkerGroup);
+
+    const bunkerBody = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.96, 0.90), matConcrete);
+    bunkerBody.castShadow = true; bunkerBody.receiveShadow = true;
+    bunkerGroup.add(bunkerBody);
+    const bunkerRoof = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.09, 0.98), matArmor);
+    bunkerRoof.position.y = 0.51;
+    bunkerGroup.add(bunkerRoof);
+    const doorHole = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.62, 0.06), matRedGlow);
+    doorHole.position.set(0, -0.10, 0.45);
+    bunkerGroup.add(doorHole);
+
+    const doorHinge = new THREE.Group();
+    doorHinge.position.set(-0.24, -0.10, 0.47);
+    bunkerGroup.add(doorHinge);
+    const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.62, 0.06), matPurple);
+    doorPanel.position.set(0.24, 0, 0);
+    doorHinge.add(doorPanel);
+
+    const sirenBeacon = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.20, 12), matRedGlow);
+    sirenBeacon.position.set(0, 0.64, 0);
+    bunkerGroup.add(sirenBeacon);
+
+    const leakPath = [
+      new THREE.Vector3(-2.45, -1.26, 0.85),
+      new THREE.Vector3(-1.55, -1.26, 0.65),
+      new THREE.Vector3(-0.82, -1.16, 0.15)
+    ];
+    scene.add(makeBeam(leakPath[0].toArray(), leakPath[1].toArray(), 0.055, matArmor));
+    scene.add(makeBeam(leakPath[1].toArray(), leakPath[2].toArray(), 0.055, matArmor));
+
+    const leakOrbs = [];
+    for (let k = 0; k < 5; k++) {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), matRedGlow);
+      scene.add(orb);
+      leakOrbs.push(orb);
+    }
+
+    // Right Flank (C3 + C4): Enterprise Server Towers + Volumetric Cyan QA Repair Cone
+    const stackGroup = new THREE.Group();
+    stackGroup.position.set(2.85, -1.4, 0.35);
+    scene.add(stackGroup);
+
+    const matServerRack = new THREE.MeshStandardMaterial({
+      map: steelTex.map, bumpMap: steelTex.bump, bumpScale: 0.03,
+      emissive: 0xffffff, emissiveMap: serverEmisTex, emissiveIntensity: 1.45,
+      metalness: 0.85, roughness: 0.30
+    });
+    [[-0.45, 0.15, 1.65], [0.28, -0.18, 2.05], [-0.08, -0.58, 1.48]].forEach(([rx, rz, rh]) => {
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(0.68, rh, 0.62), matServerRack);
+      rack.position.set(rx, rh * 0.5, rz); rack.rotation.y = -0.25;
+      rack.castShadow = true; rack.receiveShadow = true;
+      stackGroup.add(rack);
+    });
+
+    const qaNode = new THREE.Group();
+    qaNode.position.set(3.65, 1.45, 0.72);
+    qaNode.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.20, 2), matWhiteHot));
+    const qaGyro = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.022, 10, 24), matCyanGlow);
+    qaGyro.rotation.x = Math.PI / 3;
+    qaNode.add(qaGyro);
+    scene.add(qaNode);
+
+    scene.add(makeBeam([3.65, 1.45, 0.72], [2.75, -0.15, 0.35], 0.024, matCyanGlow));
+
+    const qaConeMat = new THREE.MeshBasicMaterial({
+      color: 0x00e5ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const qaCone = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.1, 24, 1, true), qaConeMat);
+    qaCone.position.set(3.15, 0.55, 0.52); qaCone.rotation.z = -0.42;
+    scene.add(qaCone);
+
+    const scanRing = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.024, 10, 6), matCyanGlow);
+    scanRing.rotation.x = Math.PI / 2; scanRing.position.set(2.80, -0.2, 0.35);
+    scene.add(scanRing);
+
+    // Floating Atmospheric Dust
+    const dustCount = 140;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 22;
+      dustPos[i * 3 + 1] = Math.random() * 9 - 1.2;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 20;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({ color: 0xff8c24, size: 0.055, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
+
+    // Bake static shadows ONCE now!
+    renderer.shadowMap.needsUpdate = true;
+
+    // =====================================================================
+    // 5. ZERO-LAG 60FPS MOUSE / TOUCH DRAG & GLOBAL WHEEL ORBIT CONTROLS
+    // =====================================================================
+    let dragging = false, prevX = 0, prevY = 0, downX = 0, downY = 0;
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
+    function isOverInteractiveUI(target) {
+      if (!target || !target.closest) return false;
+      return Boolean(target.closest('.magi-box, .story-box, .action-box, .title-cluster, #syllabus-modal, #boot-splash'));
+    }
+
+    window.addEventListener('pointerdown', (e) => {
+      if (!launched || isOverInteractiveUI(e.target)) return;
+      dragging = true;
+      prevX = downX = e.clientX;
+      prevY = downY = e.clientY;
+      manualIdleTimer = 10.0;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX; prevY = e.clientY;
+      // Apply directly to BOTH current & target angle -> instant zero-sluggishness response!
+      const dTheta = -dx * 0.0085;
+      const dPhi = -dy * 0.007;
+      camState.targetTheta += dTheta;
+      camState.theta += dTheta * 0.85;
+      camState.targetPhi = Math.max(0.28, Math.min(1.48, camState.targetPhi + dPhi));
+      camState.phi = Math.max(0.28, Math.min(1.48, camState.phi + dPhi * 0.85));
+      manualIdleTimer = 10.0;
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) <= 6) {
+        pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const targets = [
+          { obj: bunkerGroup, act: 0 }, { obj: angelGroup, act: 0 },
+          { obj: coreGroup, act: 1 }, { obj: atGroup, act: 1 },
+          { obj: stackGroup, act: 2 }, { obj: qaNode, act: 2 }
+        ];
+        for (const t of targets) {
+          if (raycaster.intersectObject(t.obj, true).length > 0) {
+            jumpToAct(t.act);
+            return;
+          }
+        }
+      }
+    });
+
+    window.addEventListener('pointercancel', () => { dragging = false; });
+
+    // Two-finger pinch-to-zoom on touch phones & tablets!
+    let pinchDist = null;
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        dragging = false;
+        pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        manualIdleTimer = 10.0;
+      }
+    }, { passive: true });
+    container.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchDist !== null) {
+        e.preventDefault();
+        const cur = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const delta = (pinchDist - cur) * 0.032;
+        pinchDist = cur;
+        camState.targetDist = Math.max(4.5, Math.min(26.0, camState.targetDist + delta));
+        camState.dist += (camState.targetDist - camState.dist) * 0.65;
+        manualIdleTimer = 10.0;
+      }
+    }, { passive: false });
+    container.addEventListener('touchend', () => { pinchDist = null; });
+
+    // Global wheel zoom (works ANYWHERE outside the syllabus modal — never swallowed by HUD!)
+    window.addEventListener('wheel', (e) => {
+      if (!launched) return;
+      if (document.getElementById('syllabus-modal').classList.contains('open')) return;
+      e.preventDefault();
+      const raw = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY;
+      const step = Math.sign(raw) * Math.min(Math.abs(raw), 140) * 0.016;
+      camState.targetDist = Math.max(4.0, Math.min(26.0, camState.targetDist + step));
+      camState.dist += (camState.targetDist - camState.dist) * 0.55;
+      manualIdleTimer = 10.0;
+    }, { passive: false });
+
+    // =====================================================================
+    // 6. ACT SWITCHING, BERSERK MODE & UI HANDLERS
+    // =====================================================================
+    function applyAct(idx) {
+      currentAct = idx;
+      actTimer = 0;
+      const a = ACTS[idx];
+
+      document.getElementById('story-tag').textContent = a.tag;
+      document.getElementById('story-shout').textContent = a.shout;
+      document.getElementById('story-shout').style.color = a.color;
+      document.getElementById('story-sub').textContent = a.sub;
+      document.getElementById('story-desc').innerHTML = a.desc;
+      document.getElementById('story-box').style.borderColor = a.color;
+      document.getElementById('story-box').style.borderLeftColor = a.color;
+
+      document.querySelectorAll('.act-tab').forEach((el, i) => el.classList.toggle('active', i === idx));
+
+      document.getElementById('magi-hdr').textContent = berserkMode ? 'MAGI // FULL DEFENSE' : a.magiHdr;
+      a.magi.forEach((m, i) => {
+        const el = document.getElementById(`magi-${i + 1}`);
+        el.className = 'magi-node' + (i === 0 ? ' top ' : ' ') + (berserkMode ? 'green' : m.cls);
+        document.getElementById(`magi-${i + 1}-st`).textContent = berserkMode ? 'DEFENSE ON' : m.st;
+      });
+
+      camState.targetTheta = a.cam.theta;
+      camState.targetPhi = a.cam.phi;
+      camState.targetDist = a.cam.dist * getPortraitScale();
+      camState.ttx = (window.innerWidth < window.innerHeight ? a.cam.target[0] * 0.45 : a.cam.target[0]);
+      camState.tty = a.cam.target[1] + getPortraitYOffset();
+      camState.ttz = a.cam.target[2];
+    }
+
+    function jumpToAct(idx) {
+      manualIdleTimer = 0;
+      applyAct(idx);
+    }
+
+    function toggleBerserk() {
+      berserkMode = !berserkMode;
+      const b = document.getElementById('btn-berserk');
+      b.classList.toggle('on', berserkMode);
+      b.textContent = berserkMode ? '⚡ 全防壁已展開' : '⚡ 初號機暴走（全防壁展開）';
+
+      if (berserkMode) {
+        alertLight.color.setHex(0x8b3cf0);
+        unit01Light.intensity = 4.2;
+        atRings.forEach(r => r.material.emissive.setHex(0x28ff4c));
+        dustMat.color.setHex(0x3ee85c);
+        document.getElementById('pill-c2').textContent = '★ 初號機暴走！A.T. 絕對領域全展開！';
+        document.getElementById('pill-c2').className = 't-line green';
+        // Immediately surge sync rate into 201~400% flashing bright red on Berserk!
+        setSyncRate(280 + Math.floor(Math.random() * 121));
+      } else {
+        alertLight.color.setHex(0xff1e18);
+        unit01Light.intensity = 1.6;
+        atRings.forEach(r => r.material.emissive.setHex(0xff6e00));
+        dustMat.color.setHex(0xff8c24);
+        document.getElementById('pill-c2').textContent = '▲ [C2] 雷天使型 AI 使徒・雷射轟擊中';
+        document.getElementById('pill-c2').className = 't-line';
+      }
+      applyAct(currentAct);
+    }
+
+    function openSyllabus() { document.getElementById('syllabus-modal').classList.add('open'); }
+    function closeSyllabus() { document.getElementById('syllabus-modal').classList.remove('open'); }
+
+    function swapEvaFavicon(unit) {
+      const base = location.pathname.includes('/web/') ? '../assets/' : 'assets/';
+      const bust = `?v=1&t=${Date.now()}`;
+      document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
+
+      const icon = document.createElement('link');
+      icon.id = 'eva-favicon';
+      icon.rel = 'icon';
+      icon.type = 'image/png';
+      icon.sizes = '64x64';
+      icon.href = `${base}favicon-${unit}.png${bust}`;
+      document.head.appendChild(icon);
+
+      const sc = document.createElement('link');
+      sc.id = 'eva-shortcut-icon';
+      sc.rel = 'shortcut icon';
+      sc.type = 'image/png';
+      sc.href = `${base}favicon-${unit}.png${bust}`;
+      document.head.appendChild(sc);
+
+      const ap = document.createElement('link');
+      ap.id = 'eva-apple-icon';
+      ap.rel = 'apple-touch-icon';
+      ap.sizes = '180x180';
+      ap.href = `${base}apple-touch-${unit}.png${bust}`;
+      document.head.appendChild(ap);
+    }
+
+    // =====================================================================
+    // 6.4 BOOT SPLASH FLUORESCENT FLICKER: 「使徒、襲來」 <-> 「使徒、侵入」 (EVERY 10s)
+    // =====================================================================
+    (function startBootKanjiAlternation() {
+      const wrap = document.getElementById('boot-kanji');
+      const verb = document.getElementById('boot-kanji-verb');
+      if (!wrap || !verb) return;
+      const WORDS = ['襲來', '侵入'];
+      let idx = 0;
+
+      const FULL_SHADOW = '0 0 38px rgba(255, 38, 28, 0.85), 0 0 6px rgba(255, 80, 40, 0.55)';
+      const SURGE_SHADOW = '0 0 56px rgba(255, 110, 88, 1), 0 0 14px rgba(255, 220, 200, 0.9)';
+
+      function runFluorescentSwap() {
+        if (launched) return;
+        const nextIdx = 1 - idx;
+        // Authentic unstable fluorescent-tube ballast sputter (die out -> blackout swap -> ignite stutter -> lock on)
+        const seq = [
+          { ms: 55,  op: 0.22, col: '#7a1612', sh: 'none',       wOp: 0.94 },
+          { ms: 42,  op: 1.00, col: '#ff6c58', sh: SURGE_SHADOW, wOp: 1.00 },
+          { ms: 85,  op: 0.06, col: '#4a0d0b', sh: 'none',       wOp: 0.88 },
+          { ms: 38,  op: 0.48, col: '#d9281e', sh: '0 0 12px rgba(255,40,30,0.4)', wOp: 0.96 },
+          { ms: 135, op: 0.03, col: '#330808', sh: 'none',       wOp: 0.84, swap: true },
+          // Ignition ballast strike on new word!
+          { ms: 50,  op: 0.94, col: '#ff7864', sh: SURGE_SHADOW, wOp: 1.00 },
+          { ms: 115, op: 0.09, col: '#4a0d0b', sh: 'none',       wOp: 0.90 },
+          { ms: 42,  op: 0.66, col: '#ff3b2c', sh: FULL_SHADOW,  wOp: 0.97 },
+          { ms: 68,  op: 0.14, col: '#5c1210', sh: 'none',       wOp: 0.92 },
+          { ms: 36,  op: 0.98, col: '#ff604c', sh: SURGE_SHADOW, wOp: 1.00 },
+          { ms: 52,  op: 0.30, col: '#8a1814', sh: 'none',       wOp: 0.95 },
+          { ms: 40,  op: 1.00, col: '#ff2e22', sh: FULL_SHADOW,  wOp: 1.00 },
+        ];
+
+        let k = 0;
+        function tick() {
+          if (launched) return;
+          if (k >= seq.length) {
+            verb.style.opacity = '1';
+            verb.style.color = '#ff2e22';
+            verb.style.textShadow = FULL_SHADOW;
+            wrap.style.opacity = '1';
+            setTimeout(runFluorescentSwap, 10000);
+            return;
+          }
+          const s = seq[k++];
+          if (s.swap) {
+            idx = nextIdx;
+            verb.textContent = WORDS[idx];
+          }
+          verb.style.opacity = String(s.op);
+          verb.style.color = s.col;
+          verb.style.textShadow = s.sh;
+          wrap.style.opacity = String(s.wOp);
+          // Tiny +/-14ms jitter so every alternation feels organically unstable like a real fluorescent tube
+          const jitter = Math.round((Math.random() - 0.5) * 28);
+          setTimeout(tick, Math.max(24, s.ms + jitter));
+        }
+        tick();
+      }
+
+      setTimeout(runFluorescentSwap, 10000);
+    })();
+
+    // =====================================================================
+    // 6.5 IRREGULAR EVA RED-ALERT FLICKER + 3-LAP CW/CCW DASHED BORDER
+    // =====================================================================
+    function startIrregularFlicker(el) {
+      if (!el) return;
+      function step(burstLeft) {
+        // Keep steady green glow when pill-c2 switches to Berserk green
+        if (el.classList.contains('green')) {
+          el.style.opacity = '1';
+          el.style.textShadow = '0 0 8px rgba(62, 232, 92, 0.75)';
+          setTimeout(() => step(0), 250);
+          return;
+        }
+        if (burstLeft > 0) {
+          const dim = burstLeft % 2 === 1;
+          el.style.opacity = dim ? (0.14 + Math.random() * 0.34).toFixed(2) : '1';
+          el.style.textShadow = dim ? 'none' : '0 0 11px rgba(255, 42, 36, 0.92)';
+          const ms = dim ? (32 + Math.random() * 78) : (40 + Math.random() * 95);
+          setTimeout(() => step(burstLeft - 1), ms);
+          return;
+        }
+        el.style.opacity = '1';
+        el.style.textShadow = '0 0 9px rgba(255, 42, 36, 0.78)';
+        const r = Math.random();
+        if (r < 0.38) {
+          // Rapid erratic multi-glitch burst (2..5 flickers)
+          const hold = 120 + Math.random() * 420;
+          const flips = 2 * (2 + Math.floor(Math.random() * 3)) - 1;
+          setTimeout(() => step(flips), hold);
+        } else if (r < 0.76) {
+          // Single nervous stutter dip
+          const hold = 180 + Math.random() * 680;
+          setTimeout(() => step(1), hold);
+        } else {
+          // Tense unpredictable pause before next flicker
+          const hold = 650 + Math.random() * 1150;
+          setTimeout(() => step(3), hold);
+        }
+      }
+      setTimeout(() => step(1), Math.random() * 500);
+    }
+    startIrregularFlicker(document.getElementById('magi-hdr'));
+    startIrregularFlicker(document.getElementById('pill-c2'));
+    startIrregularFlicker(document.getElementById('pill-c1'));
+
+    // Exact 3-laps Clockwise -> 3-laps Counter-Clockwise yellow dashed border for Syllabus Button
+    const syllabusBtn = document.getElementById('btn-syllabus');
+    const syllabusSvg = document.getElementById('syllabus-border-svg');
+    const syllabusRect = document.getElementById('syllabus-dash-rect');
+    let syllabusPerimeter = 420;
+    function syncSyllabusBorder() {
+      if (!syllabusBtn || !syllabusSvg || !syllabusRect) return;
+      const w = Math.max(20, Math.round(syllabusBtn.offsetWidth));
+      const h = Math.max(16, Math.round(syllabusBtn.offsetHeight));
+      const rw = w - 2;
+      const rh = h - 2;
+      syllabusSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      syllabusRect.setAttribute('x', '1');
+      syllabusRect.setAttribute('y', '1');
+      syllabusRect.setAttribute('width', String(rw));
+      syllabusRect.setAttribute('height', String(rh));
+      syllabusPerimeter = 2 * (rw + rh);
+      // Fit an exact integer number of dash cycles around the perimeter so the seam is invisible!
+      const nDashes = Math.max(8, Math.round(syllabusPerimeter / 10));
+      const cycle = syllabusPerimeter / nDashes;
+      syllabusRect.setAttribute('stroke-dasharray', `${(cycle * 0.58).toFixed(2)} ${(cycle * 0.42).toFixed(2)}`);
+    }
+    syncSyllabusBorder();
+    if (window.ResizeObserver && syllabusBtn) {
+      new ResizeObserver(syncSyllabusBorder).observe(syllabusBtn);
+    }
+
+    // =====================================================================
+    // 6.6 RANDOMIZED TOP 2026 CYBER-THREAT TICKER + TOP-RIGHT EVA LORE FLICKER
+    //     + HIGH-REALISM MAGI STATIC NOISE & LIVE OSCILLOSCOPE
+    // =====================================================================
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // 1) Top Randomized 2026 H2 Cybersecurity Incident Ticker (fresh random sequence every visit!)
+    const CYBER_INCIDENTS_2026 = [
+      '2026下半年台灣累計173起公開資安事件・11月單月暴增至84起（為上半年3倍）',
+      '104人力銀行資料外洩，約12萬筆求職者履歷遭未授權讀取，恐遭用於精準詐騙',
+      '91APP商務平台資料庫遭自動化攻擊，影響恐跨越多個合作品牌',
+      '永豐銀行異常轉帳事件，419名客戶共427筆未授權交易、總額約4,176萬元',
+      '外交部領事事務局遭駭，逾7.2萬筆護照大頭照與2.6萬筆授權書掃描檔外流',
+      '易遊網歷史訂單聯絡資料外洩，影響超過69萬人',
+      '台灣人壽行動投保系統遭植入後門，初估545,329筆個資外洩',
+      '新光人壽電子保單下載系統異常存取，540名要保人受影響',
+      'Zeabur雲端平台遭入侵，API金鑰、環境變數與帳號憑證外流風險升溫',
+      '政府機關遭AI Agent輔助掃描滲透，攻擊者以測試或備援系統作為跳板',
+      'inline訂位平台遭攻擊，姓名、電話、Email與信用卡末四碼面臨風險',
+      '日本台灣交流協會約5萬筆個人與證件資料外洩',
+      '創新服務遭勒索軟體攻擊，ERP等企業資訊系統停擺影響正常營運',
+      '橙的電子網路儲存設備遭勒索病毒攻擊',
+      'SHOPLINE相關ERP主機出現未授權指令執行，凸顯第三方串接權限風險',
+      'CYBERBIZ電商平台資料庫異常存取，波及多家合作品牌',
+      '康橋國際學校遭勒索組織入侵，部分學生與家長個資外流',
+      'SOCRadar揭露疑似AI輔助竊取約73.8萬筆不重複信用卡資料',
+      'Docker修補AI Agent沙箱安全漏洞，防範API金鑰與GitHub憑證外洩',
+      '日本ARARA郵件服務事件波及約7,700萬筆電子郵件地址',
+      '全球企業每週平均遭遇2,332次攻擊・每31次企業AI提示即有1次外洩風險',
+      'AI開始投入漏洞搜尋、深偽詐騙與提示詞注入，AI Agent權限與憑證成新興戰場'
+    ];
+    (function populateTopCyberTicker() {
+      const elA = document.getElementById('top-ticker-a');
+      const elB = document.getElementById('top-ticker-b');
+      if (!elA || !elB) return;
+      const picked = shuffleArray(CYBER_INCIDENTS_2026).slice(0, 12);
+      const line = picked.map(item => `▲ [2026資安警報] ${item}`).join('　　');
+      elA.textContent = line;
+      elB.textContent = line;
+    })();
+
+    // 2) Top-Right EVA Fluorescent-Flicker Lore/Alert Display (above Registration Box)
+    const TOPRIGHT_EVA_ALERTS = [
+      { badge: '⚠️ ALERT',   amber: false, code: 'MAGI // PROMPT INJECTION',  text: '使徒發動提示詞注入攻擊・精神污染！' },
+      { badge: '⚠️ WARNING', amber: true,  code: 'A.T. FIELD // CRYPTO BREACH', text: 'AI使徒突破加密演算法 A.T.力場！' },
+      { badge: '⚠️ ALERT',   amber: false, code: 'PATTERN: BLUE // AI SWARM', text: 'AI自動化攻擊・使徒來襲！' },
+      { badge: '⚠️ WARNING', amber: true,  code: 'NERW // TERMINAL DOGMA',    text: '使徒突破最終教條區！' },
+      { badge: '⚠️ ALERT',   amber: false, code: 'ZERO TRUST // LOCKDOWN',    text: '零信任原則・重啟不能！' },
+      { badge: '⚠️ WARNING', amber: true,  code: 'WEAPON // LONGINUS',        text: '朗基努斯之槍・強制貫穿防壁！' },
+      { badge: '⚠️ ALERT',   amber: false, code: 'COUNTER // PROG KNIFE',     text: '高振動粒子刀・切斷異常連線！' },
+      { badge: '⚠️ ALERT',   amber: false, code: 'EVA-01 // SYNC 400%',       text: '初號機暴走！' },
+      { badge: '⚠️ WARNING', amber: true,  code: 'IMPACT // CRITICAL',        text: '第四次衝擊？！' },
+      { badge: '⚠️ ALERT',   amber: false, code: 'PROJECT // CB2BBP002',      text: '人類資安補完計畫・啟動！' },
+      { badge: '⚠️ WARNING', amber: true,  code: 'EVA-01 // A.T. FULL OPEN',  text: '初號機・絕對領域展開！' },
+      { badge: '⚠️ ALERT',   amber: false, code: 'N2 MINE // INEFFECTIVE',    text: 'N2機關加密無效！心之障壁被破！' },
+      { badge: '⚠️ WARNING', amber: true,  code: 'TOKYO-3 // EMERGENCY',      text: '使徒來襲！侵入第三新東京市最終教條區！' },
+      { badge: '⚠️ ALERT',   amber: false, code: 'MAGI SYSTEM // COMPROMISED', text: '⚠️ Warning！MAGI 決議遭入侵！' }
+    ];
+    (function startTopRightEvaLore() {
+      const box = document.getElementById('eva-topright-alert');
+      const pill = document.getElementById('tr-warn-pill');
+      const code = document.getElementById('tr-sub-code');
+      const kanji = document.getElementById('tr-kanji');
+      if (!box || !pill || !code || !kanji) return;
+
+      let pool = shuffleArray(TOPRIGHT_EVA_ALERTS);
+      let idx = 0;
+
+      // Real-time collision-free auto-fit: measures exact free gap to the right of title-cluster & above action-box!
+      function fitTopRightAlert() {
+        const isMobile = window.innerWidth <= 860;
+        const maxScale = isMobile ? 1.15 : 1.50;
+        box.style.transform = 'scale(1)';
+        // True natural width taking .tr-kanji's scaleX(0.82) into account
+        const badgeW = box.querySelector('.tr-badge-row').getBoundingClientRect().width;
+        const kanjiW = kanji.getBoundingClientRect().width;
+        const natW = Math.max(badgeW, kanjiW, 60);
+        const natH = Math.max(box.getBoundingClientRect().height, 36);
+
+        let availW = window.innerWidth - 20;
+        let availH = 180;
+        if (isMobile) {
+          availW = window.innerWidth - 16;
+          availH = 80;
+        } else {
+          const titleEl = document.querySelector('.title-cluster');
+          const actEl = document.querySelector('.action-box');
+          const leftRight = titleEl ? titleEl.getBoundingClientRect().right : 0;
+          availW = Math.max(140, window.innerWidth - leftRight - 30);
+          if (actEl) {
+            const actTop = actEl.getBoundingClientRect().top;
+            if (actTop > 80) availH = Math.max(46, actTop - 34 - 8);
+          }
+        }
+        const scale = Math.max(0.52, Math.min(maxScale, availW / natW, availH / natH));
+        box.style.transform = `scale(${scale.toFixed(3)})`;
+      }
+      window.__fitTopRightAlert = fitTopRightAlert;
+      window.addEventListener('resize', fitTopRightAlert);
+
+      function applyEntry(entry) {
+        pill.textContent = entry.badge;
+        pill.className = 'tr-warn-pill' + (entry.amber ? ' amber' : '');
+        code.textContent = entry.code;
+        kanji.textContent = entry.text;
+        fitTopRightAlert();
+      }
+      applyEntry(pool[0]);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitTopRightAlert);
+      }
+
+      const BASE_SH = '0 0 24px rgba(255, 38, 28, 0.9), -1.5px 0 0 rgba(255, 190, 40, 0.6), 0 2px 8px rgba(0, 0, 0, 0.92)';
+      const SURGE_SH = '0 0 42px rgba(255, 120, 80, 1), 0 0 12px rgba(255, 235, 190, 0.95)';
+
+      function runTopRightFluorescentSwap() {
+        idx++;
+        if (idx >= pool.length) {
+          pool = shuffleArray(TOPRIGHT_EVA_ALERTS);
+          idx = 0;
+        }
+        const nextEntry = pool[idx];
+        // Unstable fluorescent-tube flicker transition matching the Boot Splash!
+        const seq = [
+          { ms: 50,  op: 0.24, col: '#7a1612', sh: 'none' },
+          { ms: 40,  op: 1.00, col: '#ff6e54', sh: SURGE_SH },
+          { ms: 85,  op: 0.05, col: '#4a0d0b', sh: 'none' },
+          { ms: 36,  op: 0.52, col: '#ff3b2c', sh: BASE_SH },
+          { ms: 120, op: 0.03, col: '#330808', sh: 'none', swap: true },
+          { ms: 48,  op: 0.95, col: '#ff7d60', sh: SURGE_SH },
+          { ms: 95,  op: 0.10, col: '#5a1210', sh: 'none' },
+          { ms: 40,  op: 0.72, col: '#ff3a28', sh: BASE_SH },
+          { ms: 55,  op: 0.22, col: '#7a1612', sh: 'none' },
+          { ms: 38,  op: 1.00, col: '#ff3024', sh: BASE_SH }
+        ];
+        let k = 0;
+        function tick() {
+          if (k >= seq.length) {
+            box.style.opacity = '';
+            kanji.style.opacity = '1';
+            kanji.style.color = '#ff3024';
+            kanji.style.textShadow = BASE_SH;
+            setTimeout(runTopRightFluorescentSwap, 5000 + Math.random() * 2800);
+            return;
+          }
+          const s = seq[k++];
+          if (s.swap) applyEntry(nextEntry);
+          box.style.opacity = String(Math.max(0.18, s.op));
+          kanji.style.opacity = String(s.op);
+          kanji.style.color = s.col;
+          kanji.style.textShadow = s.sh;
+          const jitter = Math.round((Math.random() - 0.5) * 24);
+          setTimeout(tick, Math.max(22, s.ms + jitter));
+        }
+        tick();
+      }
+      setTimeout(runTopRightFluorescentSwap, 4600);
+    })();
+
+    // 3) High-Realism MAGI System Dashboard: Random Static/EMI Noise + Oscilloscope + Live Telemetry!
+    const magiBoxEl = document.getElementById('magi-box');
+    const magiNoiseCanvas = document.getElementById('magi-noise-canvas');
+    const magiNoiseCtx = magiNoiseCanvas ? magiNoiseCanvas.getContext('2d') : null;
+    const magiWaveCanvas = document.getElementById('magi-wave-canvas');
+    const magiWaveCtx = magiWaveCanvas ? magiWaveCanvas.getContext('2d') : null;
+    const magiClockEl = document.getElementById('magi-clock');
+    const mPktEl = document.getElementById('m-pkt');
+    const mFluxEl = document.getElementById('m-flux');
+    const mShldEl = document.getElementById('m-shld');
+    const load1El = document.getElementById('magi-1-load');
+    const load2El = document.getElementById('magi-2-load');
+    const load3El = document.getElementById('magi-3-load');
+
+    let magiNoiseBurstUntil = 0;
+    let magiNextBurstAt = 1.6;
+    let magiNoiseFrameTick = 0;
+    let magiMetricTick = 0;
+
+    function syncMagiCanvases() {
+      if (magiNoiseCanvas && magiBoxEl) {
+        magiNoiseCanvas.width = 140;
+        magiNoiseCanvas.height = Math.max(48, Math.round(140 * (magiBoxEl.offsetHeight / Math.max(1, magiBoxEl.offsetWidth))));
+      }
+      if (magiWaveCanvas) {
+        magiWaveCanvas.width = Math.max(120, magiWaveCanvas.offsetWidth || 240);
+        magiWaveCanvas.height = 16;
+      }
+    }
+    syncMagiCanvases();
+    if (window.ResizeObserver && magiBoxEl) {
+      new ResizeObserver(syncMagiCanvases).observe(magiBoxEl);
+    }
+
+    function updateMagiRealism(elapsed) {
+      // Schedule unpredictable Angel EMI static bursts every 1.4s ~ 4.4s!
+      if (elapsed >= magiNextBurstAt) {
+        const dur = 0.14 + Math.random() * 0.34;
+        magiNoiseBurstUntil = elapsed + dur;
+        magiNextBurstAt = magiNoiseBurstUntil + 1.3 + Math.random() * 3.2;
+      }
+      const inBurst = elapsed < magiNoiseBurstUntil;
+
+      // Subtle micro-shiver glitch on MAGI box during intense static burst
+      if (magiBoxEl) {
+        if (inBurst && Math.random() < 0.65) {
+          const jx = (Math.random() - 0.5) * 3.6;
+          const jy = (Math.random() - 0.5) * 1.4;
+          magiBoxEl.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px)`;
+        } else {
+          magiBoxEl.style.transform = '';
+        }
+      }
+
+      // Draw CRT Static Snow + Horizontal Scanline Tears (~20fps to keep GPU 60fps silky!)
+      magiNoiseFrameTick++;
+      if (magiNoiseCtx && magiNoiseCanvas && (magiNoiseFrameTick % 3 === 0)) {
+        const nw = magiNoiseCanvas.width;
+        const nh = magiNoiseCanvas.height;
+        magiNoiseCtx.clearRect(0, 0, nw, nh);
+
+        if (inBurst) {
+          magiNoiseCanvas.style.opacity = (0.38 + Math.random() * 0.32).toFixed(2);
+          // Analog static snow pixels
+          const imgData = magiNoiseCtx.createImageData(nw, nh);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (Math.random() < 0.34) {
+              const v = 90 + Math.floor(Math.random() * 165);
+              d[i] = berserkMode ? Math.floor(v * 0.45) : v;
+              d[i + 1] = berserkMode ? v : Math.floor(v * 0.42);
+              d[i + 2] = Math.floor(v * 0.48);
+              d[i + 3] = 155 + Math.floor(Math.random() * 100);
+            }
+          }
+          magiNoiseCtx.putImageData(imgData, 0, 0);
+          // 2~4 horizontal RGB interference tear bars
+          const bars = 2 + Math.floor(Math.random() * 3);
+          for (let b = 0; b < bars; b++) {
+            const by = Math.floor(Math.random() * nh);
+            const bh = 1 + Math.floor(Math.random() * 4);
+            magiNoiseCtx.fillStyle = berserkMode
+              ? 'rgba(62, 232, 92, 0.55)'
+              : (b % 2 === 0 ? 'rgba(255, 58, 48, 0.52)' : 'rgba(255, 200, 72, 0.42)');
+            magiNoiseCtx.fillRect(0, by, nw, bh);
+          }
+        } else {
+          // Ambient ultra-light MAGI terminal static dust (keeps text 100% crisp)
+          magiNoiseCanvas.style.opacity = '0.16';
+          for (let k = 0; k < 22; k++) {
+            const rx = Math.floor(Math.random() * nw);
+            const ry = Math.floor(Math.random() * nh);
+            magiNoiseCtx.fillStyle = Math.random() < 0.5 ? 'rgba(255, 80, 68, 0.55)' : 'rgba(255, 255, 255, 0.45)';
+            magiNoiseCtx.fillRect(rx, ry, 2 + Math.floor(Math.random() * 5), 1);
+          }
+          if (Math.random() < 0.16) {
+            magiNoiseCtx.fillStyle = 'rgba(255, 148, 16, 0.25)';
+            magiNoiseCtx.fillRect(0, Math.floor(Math.random() * nh), nw, 1);
+          }
+        }
+      }
+
+      // Draw Live MAGI Neural Oscilloscope Waveform
+      if (magiWaveCtx && magiWaveCanvas && magiWaveCanvas.offsetParent !== null) {
+        const ww = magiWaveCanvas.width;
+        const wh = magiWaveCanvas.height;
+        magiWaveCtx.fillStyle = 'rgba(4, 5, 10, 0.92)';
+        magiWaveCtx.fillRect(0, 0, ww, wh);
+        // Subtle tactical grid line
+        magiWaveCtx.strokeStyle = 'rgba(255, 148, 16, 0.22)';
+        magiWaveCtx.lineWidth = 1;
+        magiWaveCtx.beginPath();
+        magiWaveCtx.moveTo(0, wh / 2);
+        magiWaveCtx.lineTo(ww, wh / 2);
+        magiWaveCtx.stroke();
+
+        // Waveform trace
+        magiWaveCtx.strokeStyle = berserkMode ? '#3ee85c' : (inBurst ? '#ffd14c' : '#ff4238');
+        magiWaveCtx.lineWidth = 1.4;
+        magiWaveCtx.beginPath();
+        const amp = inBurst ? 6.4 : (berserkMode ? 5.6 : 4.2);
+        for (let x = 0; x < ww; x += 3) {
+          const n = x / ww;
+          const sig =
+            Math.sin(n * 24 + elapsed * (berserkMode ? 16 : 9)) * 0.55 +
+            Math.sin(n * 62 - elapsed * 19) * 0.30 +
+            (inBurst ? (Math.random() - 0.5) * 1.4 : (Math.random() - 0.5) * 0.22);
+          const y = wh / 2 + sig * amp;
+          if (x === 0) magiWaveCtx.moveTo(x, y);
+          else magiWaveCtx.lineTo(x, y);
+        }
+        magiWaveCtx.stroke();
+      }
+
+      // Live Mission Clock + Tactical Telemetry Counters (~5Hz)
+      magiMetricTick++;
+      if (magiMetricTick % 12 === 0) {
+        if (magiClockEl) {
+          const totalCs = Math.floor(elapsed * 100);
+          const mm = String(Math.floor(totalCs / 6000) % 60).padStart(2, '0');
+          const ss = String(Math.floor(totalCs / 100) % 60).padStart(2, '0');
+          const cs = String(totalCs % 100).padStart(2, '0');
+          magiClockEl.textContent = `T+${mm}:${ss}.${cs}`;
+        }
+        if (mPktEl) {
+          const pkt = berserkMode
+            ? (12.4 + Math.random() * 6.5).toFixed(1)
+            : (42.0 + Math.random() * 54.0).toFixed(1);
+          mPktEl.textContent = `${pkt}K`;
+          mPktEl.className = berserkMode ? 'ok' : 'crit';
+        }
+        if (mFluxEl) {
+          const flux = (berserkMode ? 18.0 + Math.random() * 4.5 : 7.2 + Math.random() * 5.8).toFixed(1);
+          mFluxEl.textContent = `${flux}kV`;
+        }
+        if (mShldEl) {
+          const sh = berserkMode ? '400%' : `${38 + Math.floor(Math.random() * 41)}%`;
+          mShldEl.textContent = sh;
+          mShldEl.className = berserkMode ? 'ok' : (inBurst ? 'crit' : '');
+        }
+        if (load1El && load2El && load3El) {
+          const hex = () => '0x' + Math.floor(0x10 + Math.random() * 0xEF).toString(16).toUpperCase();
+          load1El.textContent = berserkMode ? 'MELCHIOR // LOCK' : `MELCHIOR // ${inBurst ? 'ERR_' + hex() : (88 + Math.floor(Math.random() * 12)) + '%'}`;
+          load2El.textContent = berserkMode ? 'BALTHASAR // LOCK' : `BALTHASAR // ${inBurst ? 'ERR_' + hex() : (84 + Math.floor(Math.random() * 15)) + '%'}`;
+          load3El.textContent = berserkMode ? 'CASPER // 400%' : `CASPER // ${(76 + Math.floor(Math.random() * 20))}%`;
+        }
+      }
+    }
+
+    let launched = false;
+    function launchCommandCenter() {
+      launched = true;
+      document.getElementById('boot-splash').classList.add('hidden');
+      // Stage 3 Favicon: live-swap browser tab icon from EVA-02 (Red) -> EVA-01 (Purple/Green)!
+      swapEvaFavicon('eva01');
+      syncSyllabusBorder();
+      syncMagiCanvases();
+      if (window.__fitTopRightAlert) window.__fitTopRightAlert();
+      // Native DECISIVE BATTLE.mp3 continues seamlessly without interruption!
+      ensureBGMPlaying();
+      setSyncRate(Math.floor(Math.random() * 401));
+      scheduleNextSync();
+      applyAct(0);
+    }
+
+    // =====================================================================
+    // 7. 60FPS ANIMATION LOOP
+    // =====================================================================
+    const clock = new THREE.Clock();
+    const SYLLABUS_LAP_SEC = 2.0;        // 2.0s per full perimeter lap -> 3 laps CW (6s), then 3 laps CCW (6s)
+    const SYLLABUS_HALF_CYCLE = SYLLABUS_LAP_SEC * 3.0;
+    const SYLLABUS_FULL_CYCLE = SYLLABUS_HALF_CYCLE * 2.0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      if (launched) {
+        updateMagiRealism(elapsed);
+      }
+
+      // Update Syllabus yellow dashed border: 3 exact laps CW -> 3 exact laps CCW repeating!
+      if (syllabusRect && syllabusPerimeter > 0) {
+        const phase = elapsed % SYLLABUS_FULL_CYCLE;
+        let offset;
+        if (phase < SYLLABUS_HALF_CYCLE) {
+          // 0 -> 3 laps clockwise (decreasing dashoffset advances along CW rect path)
+          offset = -(phase / SYLLABUS_LAP_SEC) * syllabusPerimeter;
+        } else {
+          // 3 -> 0 laps counter-clockwise (increasing dashoffset reverses along CCW rect path)
+          const ccwLaps = (phase - SYLLABUS_HALF_CYCLE) / SYLLABUS_LAP_SEC;
+          offset = -(3.0 - ccwLaps) * syllabusPerimeter;
+        }
+        syllabusRect.setAttribute('stroke-dashoffset', offset.toFixed(2));
+      }
+
+      if (launched) {
+        if (manualIdleTimer > 0) {
+          manualIdleTimer = Math.max(0, manualIdleTimer - dt);
+        } else {
+          // Default automatic cinematic camera tour
+          actTimer += dt;
+          camState.targetTheta += dt * 0.065;
+          if (actTimer >= ACT_DURATION) {
+            applyAct((currentAct + 1) % ACTS.length);
+          }
+        }
+      }
+
+      // Ultra-responsive interpolation when user drags/zooms (18x), silky cinema glide during auto-tour (4.2x)
+      const camSpeed = (dragging || manualIdleTimer > 6.5) ? 18.0 : 4.2;
+      const lerpK = 1 - Math.exp(-camSpeed * dt);
+      camState.theta += (camState.targetTheta - camState.theta) * lerpK;
+      camState.phi += (camState.targetPhi - camState.phi) * lerpK;
+      camState.dist += (camState.targetDist - camState.dist) * lerpK;
+      camState.tx += (camState.ttx - camState.tx) * lerpK;
+      camState.ty += (camState.tty - camState.ty) * lerpK;
+      camState.tz += (camState.ttz - camState.tz) * lerpK;
+
+      camera.position.set(
+        camState.tx + camState.dist * Math.sin(camState.phi) * Math.sin(camState.theta),
+        camState.ty + camState.dist * Math.cos(camState.phi),
+        camState.tz + camState.dist * Math.sin(camState.phi) * Math.cos(camState.theta)
+      );
+      camera.lookAt(camState.tx, camState.ty, camState.tz);
+
+      // Animate C2: AI Angel + Molten Core + Dual-Layer Laser + Sparks
+      angelGroup.rotation.y = elapsed * (berserkMode ? 1.8 : 0.75);
+      angelGroup.position.y = 1.62 + Math.sin(elapsed * 2.0) * 0.14;
+      angelInnerCore.scale.setScalar(0.92 + 0.18 * Math.sin(elapsed * 6.0));
+      const laserPulse = 0.78 + 0.38 * Math.sin(elapsed * 11.0);
+      angelLaser.scale.set(laserPulse, 1, laserPulse);
+      angelLaser.visible = !berserkMode || Math.sin(elapsed * 18) > 0.25;
+      const flSize = berserkMode ? 0.45 : 1.0 + 0.45 * Math.abs(Math.sin(elapsed * 7.5));
+      impactFlare.scale.set(flSize, flSize, 1);
+
+      const spArr = sparkGeo.attributes.position.array;
+      for (let i = 0; i < SPARK_N; i++) {
+        const sv = sparkVel[i];
+        sv.life -= dt * (berserkMode ? 2.4 : 1.35);
+        if (sv.life <= 0) {
+          resetSpark(i);
+        } else {
+          sv.vy -= 5.4 * dt;
+          spArr[i * 3] += sv.vx * dt;
+          spArr[i * 3 + 1] += sv.vy * dt;
+          spArr[i * 3 + 2] += sv.vz * dt;
+          if (spArr[i * 3 + 1] < -1.36) {
+            spArr[i * 3 + 1] = -1.36;
+            sv.vy = Math.abs(sv.vy) * 0.42;
+          }
+        }
+      }
+      sparkGeo.attributes.position.needsUpdate = true;
+
+      // A.T. Field Membrane + Rings + Berserk Dome
+      atMembraneMat.color.setHex(berserkMode ? 0x28ff4c : 0xff6e0a);
+      atMembraneMat.opacity = (berserkMode ? 0.24 : 0.13) + 0.06 * Math.sin(elapsed * 5.0);
+      atRings.forEach((r, idx) => {
+        const s = (berserkMode ? 1.18 : 1.0) + 0.06 * Math.sin(elapsed * (berserkMode ? 6.0 : 3.2) - idx * 0.7);
+        r.scale.set(s, s, 1);
+        r.rotation.z = Math.PI / 8 + Math.sin(elapsed * 0.8 + idx) * 0.06;
+      });
+      berserkDome.rotation.y = elapsed * 0.45;
+      berserkDome.rotation.x = elapsed * 0.2;
+      berserkDomeMat.opacity += ((berserkMode ? 0.34 : 0.0) - berserkDomeMat.opacity) * (1 - Math.exp(-4.0 * dt));
+
+      // Orbiting AI Swarm Drones
+      swarmProbes.forEach(p => {
+        const a = p.userData.angle + elapsed * (berserkMode ? 1.4 : 0.65);
+        p.position.set(
+          Math.cos(a) * p.userData.rad,
+          p.userData.yOff + Math.sin(elapsed * 3.0 + a) * 0.14,
+          Math.sin(a) * p.userData.rad
+        );
+        p.lookAt(0, 0.2, 0);
+      });
+
+      // C1: Breached Peripheral Door + Red Breach Orbs
+      doorHinge.rotation.y = berserkMode ? 0.05 : -0.75 - 0.45 * Math.sin(elapsed * 2.2);
+      sirenBeacon.scale.setScalar(0.9 + 0.25 * Math.sin(elapsed * 10.0));
+      leakOrbs.forEach((orb, k) => {
+        const u = ((elapsed * 0.42) + k / leakOrbs.length) % 1.0;
+        if (u < 0.5) {
+          orb.position.lerpVectors(leakPath[0], leakPath[1], u * 2.0);
+        } else {
+          orb.position.lerpVectors(leakPath[1], leakPath[2], (u - 0.5) * 2.0);
+        }
+        orb.visible = !berserkMode;
+      });
+
+      // C3/C4: Cyan QA-Agent Auto-Patch Scanner
+      qaNode.position.y = 1.45 + Math.sin(elapsed * 2.4 + 1.0) * 0.12;
+      qaNode.rotation.y = elapsed * 1.3;
+      qaConeMat.opacity = 0.11 + 0.06 * Math.sin(elapsed * 4.5);
+      scanRing.position.y = -0.25 + Math.sin(elapsed * 2.6) * 0.72;
+      scanRing.rotation.z = elapsed * 1.4;
+
+      dustPoints.rotation.y = elapsed * 0.04;
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      updateCameraFraming();
+      syncSyllabusBorder();
+      syncMagiCanvases();
+      if (window.__fitTopRightAlert) window.__fitTopRightAlert();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (launched) applyAct(currentAct);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
