@@ -277,17 +277,6 @@
     .boot-neon-node {
       will-change: opacity, filter;
     }
-    #boot-noise-canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 62;
-      pointer-events: none;
-      opacity: 0.05;
-      mix-blend-mode: screen;
-      image-rendering: pixelated;
-    }
     #boot-crt-scanlines {
       position: absolute;
       inset: 0;
@@ -1345,7 +1334,6 @@
   <div id="boot-splash">
     <div id="boot-crt-scanlines" aria-hidden="true"></div>
     <div id="boot-crt-rollbar" aria-hidden="true"></div>
-    <canvas id="boot-noise-canvas" aria-hidden="true"></canvas>
     <div id="boot-signal-tag" aria-hidden="true">CH-03 // NO SYNC // SIGNAL LOST</div>
     <div class="hazard-bar"></div>
     <div class="boot-center" id="boot-center">
@@ -3048,8 +3036,16 @@
     }
 
     // =====================================================================
-    // 6.4 BOOT SPLASH FLUORESCENT FLICKER: 「使徒、襲來」 <-> 「使徒、侵入」 (EVERY 10s)
+    // 6.4 MEMORYLESS POISSON RANDOMIZER + BOOT SPLASH FLUORESCENT FLICKER
+    //     High-entropy non-cyclic intervals (no noticeable loop/rhythm!)
     // =====================================================================
+    function organicDelayMs(minMs, meanMs, maxMs) {
+      const u = Math.max(1e-6, 1 - Math.random());
+      const span = Math.max(1, meanMs - minMs);
+      const val = minMs + (-Math.log(u) * span);
+      return Math.round(Math.min(maxMs, Math.max(minMs, val)));
+    }
+
     (function startBootKanjiAlternation() {
       const wrap = document.getElementById('boot-kanji');
       const verb = document.getElementById('boot-kanji-verb');
@@ -3088,7 +3084,8 @@
             verb.style.color = '#ff2e22';
             verb.style.textShadow = FULL_SHADOW;
             wrap.style.opacity = '1';
-            setTimeout(runFluorescentSwap, 10000);
+            // 1/3 frequency (~30s mean) with wide organic Poisson randomness (16s ~ 58s)
+            setTimeout(runFluorescentSwap, organicDelayMs(16000, 30000, 58000));
             return;
           }
           const s = seq[k++];
@@ -3100,196 +3097,115 @@
           verb.style.color = s.col;
           verb.style.textShadow = s.sh;
           wrap.style.opacity = String(s.wOp);
-          // Tiny +/-14ms jitter so every alternation feels organically unstable like a real fluorescent tube
           const jitter = Math.round((Math.random() - 0.5) * 28);
           setTimeout(tick, Math.max(24, s.ms + jitter));
         }
         tick();
       }
 
-      setTimeout(runFluorescentSwap, 10000);
+      setTimeout(runFluorescentSwap, organicDelayMs(16000, 28000, 50000));
     })();
 
     // =====================================================================
-    // 6.4B BOOT SPLASH NEON POWER-INSTABILITY (RED-TEAM-1 & CODING-2)
-    //      + RANDOM FULL-SCREEN ANALOG NOISE + RANDOM SCREEN SHAKE
-    //      + RANDOM 1990s CRT SCANLINE / BAD-RECEPTION SIGNAL LOSS!
+    // 6.4B BOOT SPLASH RESTRAINED NEON POWER-INSTABILITY (RED-TEAM-1 & CODING-2)
+    //      + RARE SCREEN SHAKE (>= 60s MIN!)
+    //      + SPARSE 1990s CRT SCANLINE / BAD-RECEPTION SIGNAL LOSS (1/3 FREQ!)
+    //      (Analog static noise removed per user request)
     // =====================================================================
     (function startBootCrtDisturbanceEngine() {
-      const bootSplash = document.getElementById('boot-splash');
       const bootCenter = document.getElementById('boot-center');
       const red1 = document.getElementById('boot-magi-red1');
       const red2 = document.getElementById('boot-magi-red2');
-      const noiseCanvas = document.getElementById('boot-noise-canvas');
-      const noiseCtx = noiseCanvas ? noiseCanvas.getContext('2d') : null;
       const crtScan = document.getElementById('boot-crt-scanlines');
       const rollBar = document.getElementById('boot-crt-rollbar');
       const sigTag = document.getElementById('boot-signal-tag');
 
-      // 1) Independent Neon-Tube Voltage Instability on RED-TEAM-1 & CODING-2
-      function startNeonInstability(el, initialDelay) {
+      // 1) Independent Neon-Tube Voltage Instability on RED-TEAM-1 & CODING-2 (1/3 freq, high randomness!)
+      function startNeonInstability(el, minInit, meanInit) {
         if (!el) return;
-        const GLOW_ON = 'drop-shadow(0 0 11px rgba(255, 44, 36, 0.92))';
-        const GLOW_SURGE = 'drop-shadow(0 0 22px rgba(255, 118, 92, 1)) brightness(1.55)';
-        const GLOW_DIM = 'drop-shadow(0 0 2px rgba(120, 14, 12, 0.35)) brightness(0.55)';
+        const GLOW_ON = 'drop-shadow(0 0 11px rgba(255, 44, 36, 0.90))';
+        const GLOW_SURGE = 'drop-shadow(0 0 20px rgba(255, 118, 92, 0.98)) brightness(1.45)';
+        const GLOW_DIM = 'drop-shadow(0 0 2px rgba(120, 14, 12, 0.35)) brightness(0.58)';
 
         function flickerLoop(sputtersLeft) {
           if (launched) return;
           if (sputtersLeft > 0) {
             const r = Math.random();
             if (sputtersLeft % 2 === 1) {
-              // Brownout drop or momentary dead-tube blackout!
-              const dead = r < 0.36;
-              el.style.opacity = dead ? (0.06 + Math.random() * 0.08).toFixed(2) : (0.22 + Math.random() * 0.28).toFixed(2);
-              el.style.filter = dead ? 'brightness(0.32)' : GLOW_DIM;
-              const ms = dead ? (55 + Math.random() * 140) : (26 + Math.random() * 64);
+              const dead = r < 0.34;
+              el.style.opacity = dead ? (0.08 + Math.random() * 0.10).toFixed(2) : (0.26 + Math.random() * 0.28).toFixed(2);
+              el.style.filter = dead ? 'brightness(0.35)' : GLOW_DIM;
+              const ms = dead ? (55 + Math.random() * 145) : (28 + Math.random() * 68);
               setTimeout(() => flickerLoop(sputtersLeft - 1), ms);
             } else {
-              // High-voltage ballast re-ignition spike!
-              const surge = r < 0.55;
+              const surge = r < 0.50;
               el.style.opacity = '1';
               el.style.filter = surge ? GLOW_SURGE : GLOW_ON;
-              const ms = 28 + Math.random() * 72;
+              const ms = 30 + Math.random() * 75;
               setTimeout(() => flickerLoop(sputtersLeft - 1), ms);
             }
             return;
           }
-          // Briefly lit with subtle neon voltage micro-hum before next unpredictable sputter
-          el.style.opacity = (0.88 + Math.random() * 0.12).toFixed(2);
+          el.style.opacity = '1';
           el.style.filter = GLOW_ON;
+          // 1/3 frequency with memoryless Poisson spacing (1.4s ~ 13.5s, unpredictable!)
+          const waitMs = organicDelayMs(1400, 4200, 13500);
           const p = Math.random();
-          let waitMs, bursts;
-          if (p < 0.42) {
-            // Erratic multi-sputter dying neon tube
-            waitMs = 320 + Math.random() * 980;
-            bursts = 2 * (2 + Math.floor(Math.random() * 4)) - 1;
-          } else if (p < 0.78) {
-            // Single sharp voltage dip
-            waitMs = 450 + Math.random() * 1350;
-            bursts = 1;
-          } else {
-            // Longer tense hold before sudden heavy brownout
-            waitMs = 1400 + Math.random() * 1700;
-            bursts = 5;
-          }
+          const bursts = p < 0.48 ? 1 : (p < 0.84 ? 3 : 5);
           setTimeout(() => flickerLoop(bursts), waitMs);
         }
-        setTimeout(() => flickerLoop(3), initialDelay);
+        el.style.opacity = '1';
+        el.style.filter = GLOW_ON;
+        setTimeout(() => flickerLoop(Math.random() < 0.5 ? 1 : 3), organicDelayMs(minInit, meanInit, 8500));
       }
-      startNeonInstability(red1, 240);
-      startNeonInstability(red2, 680);
+      startNeonInstability(red1, 900, 2800);
+      startNeonInstability(red2, 2100, 5200);
 
-      // 2) Full-Screen Random CRT Analog Static Noise Bursts (independent random timer)
-      function syncBootNoiseSize() {
-        if (!noiseCanvas) return;
-        const w = Math.min(240, Math.max(120, Math.round(window.innerWidth / 6)));
-        const h = Math.min(180, Math.max(90, Math.round(window.innerHeight / 6)));
-        noiseCanvas.width = w;
-        noiseCanvas.height = h;
-      }
-      syncBootNoiseSize();
-      window.addEventListener('resize', () => { if (!launched) syncBootNoiseSize(); });
-
-      function drawStaticFrame(heavy) {
-        if (!noiseCtx || !noiseCanvas || launched) return;
-        const nw = noiseCanvas.width;
-        const nh = noiseCanvas.height;
-        const img = noiseCtx.createImageData(nw, nh);
-        const d = img.data;
-        const density = heavy ? 0.56 : 0.14;
-        for (let i = 0; i < d.length; i += 4) {
-          if (Math.random() < density) {
-            const v = 110 + Math.floor(Math.random() * 145);
-            const tint = Math.random();
-            d[i]     = tint < 0.35 ? 255 : v;
-            d[i + 1] = tint < 0.35 ? Math.floor(v * 0.35) : (tint < 0.50 ? Math.floor(v * 0.8) : v);
-            d[i + 2] = tint < 0.35 ? Math.floor(v * 0.30) : (tint > 0.85 ? 255 : v);
-            d[i + 3] = heavy ? (120 + Math.floor(Math.random() * 135)) : (50 + Math.floor(Math.random() * 65));
-          }
-        }
-        noiseCtx.putImageData(img, 0, 0);
-        // Jagged horizontal RF interference tear bands
-        const tearCount = heavy ? (3 + Math.floor(Math.random() * 5)) : 1;
-        for (let t = 0; t < tearCount; t++) {
-          const ty = Math.floor(Math.random() * nh);
-          const th = 1 + Math.floor(Math.random() * (heavy ? 5 : 2));
-          noiseCtx.fillStyle = t % 2 === 0
-            ? 'rgba(255, 62, 48, 0.58)'
-            : (t % 3 === 0 ? 'rgba(0, 229, 255, 0.44)' : 'rgba(255, 248, 235, 0.50)');
-          noiseCtx.fillRect(0, ty, nw, th);
-        }
-      }
-
-      function scheduleNoiseBurst(isFirst) {
-        if (launched) return;
-        const waitMs = isFirst ? (900 + Math.random() * 900) : (1600 + Math.random() * 3200);
-        setTimeout(() => {
-          if (launched) return;
-          const endAt = performance.now() + 240 + Math.random() * 420;
-          if (noiseCanvas) noiseCanvas.style.opacity = (0.48 + Math.random() * 0.28).toFixed(2);
-          function burstStep() {
-            if (launched) return;
-            if (performance.now() < endAt) {
-              drawStaticFrame(true);
-              setTimeout(burstStep, 42);
-            } else {
-              if (noiseCtx && noiseCanvas) {
-                noiseCtx.clearRect(0, 0, noiseCanvas.width, noiseCanvas.height);
-                noiseCanvas.style.opacity = '0.05';
-              }
-              scheduleNoiseBurst(false);
-            }
-          }
-          burstStep();
-        }, waitMs);
-      }
-      scheduleNoiseBurst(true);
-
-      // 3) Random Whole-Screen Jolt / Glitch Shake (independent random timer)
-      function scheduleScreenShake(isFirst) {
+      // 2) Rare Whole-Screen Jolt / Shake — STRICT MINIMUM >= 60 SECONDS (60s ~ 180s Poisson!)
+      function scheduleScreenShake() {
         if (launched || !bootCenter) return;
-        const waitMs = isFirst ? (1300 + Math.random() * 1100) : (1800 + Math.random() * 3400);
+        const waitMs = organicDelayMs(60000, 96000, 180000);
         setTimeout(() => {
           if (launched) return;
-          const endAt = performance.now() + 180 + Math.random() * 320;
+          const endAt = performance.now() + 140 + Math.random() * 160;
           function shakeStep() {
             if (launched) return;
             if (performance.now() < endAt) {
-              const jx = (Math.random() - 0.5) * 18;
-              const jy = (Math.random() - 0.5) * 9;
-              const sk = Math.random() < 0.42 ? (Math.random() - 0.5) * 6.0 : 0;
+              const jx = (Math.random() - 0.5) * 10;
+              const jy = (Math.random() - 0.5) * 5;
+              const sk = Math.random() < 0.30 ? (Math.random() - 0.5) * 3.0 : 0;
               bootCenter.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px) skewX(${sk.toFixed(2)}deg)`;
-              setTimeout(shakeStep, 32);
+              setTimeout(shakeStep, 34);
             } else {
               bootCenter.style.transform = '';
-              scheduleScreenShake(false);
+              scheduleScreenShake();
             }
           }
           shakeStep();
         }, waitMs);
       }
-      scheduleScreenShake(true);
+      scheduleScreenShake();
 
-      // 4) Random Vintage 1990s CRT Monitor Scanline Roll + Bad Reception / Sync-Loss!
+      // 3) Sparse Vintage 1990s CRT Scanline Roll + Bad Reception (1/3 freq: 7.5s ~ 36s Poisson!)
       const SIGNAL_MSGS = [
         'CH-03 // NO SYNC // SIGNAL LOST',
         'V-HOLD ERR // RF INTERFERENCE',
         'MAGI VIDEO LINK // WEAK SIGNAL',
         'CRT SYNC DROP // PATTERN: RED'
       ];
-      function scheduleCrtSignalDrop(isFirst) {
+      function scheduleCrtSignalDrop() {
         if (launched) return;
-        const waitMs = isFirst ? (1900 + Math.random() * 1300) : (2500 + Math.random() * 3800);
+        const waitMs = organicDelayMs(7500, 15500, 38000);
         setTimeout(() => {
           if (launched) return;
-          const durMs = 520 + Math.random() * 820;
+          const durMs = 420 + Math.random() * 580;
           const startAt = performance.now();
           if (crtScan) crtScan.classList.add('bad-signal');
           if (sigTag) {
             sigTag.textContent = SIGNAL_MSGS[Math.floor(Math.random() * SIGNAL_MSGS.length)];
             sigTag.classList.add('on');
           }
-          if (rollBar) rollBar.style.opacity = '0.95';
+          if (rollBar) rollBar.style.opacity = '0.82';
 
           function signalStep(now) {
             if (launched) {
@@ -3301,75 +3217,62 @@
             }
             const t = (now - startAt) / durMs;
             if (t < 1) {
-              // Rolling thick CRT retrace hum-bar sweeping top-to-bottom (1~2 passes)
-              const pass = (t * 1.45) % 1.0;
+              const pass = (t * 1.25) % 1.0;
               if (rollBar) rollBar.style.transform = `translateY(${(pass * 124).toFixed(1)}vh)`;
-              // Retro RGB chromatic split + unstable phosphor contrast flicker
               if (bootCenter) {
-                const split = 2.4 + Math.random() * 4.2;
-                const bright = (0.74 + Math.random() * 0.46).toFixed(2);
-                const cont = (1.10 + Math.random() * 0.36).toFixed(2);
+                const split = 1.6 + Math.random() * 2.6;
+                const bright = (0.82 + Math.random() * 0.32).toFixed(2);
+                const cont = (1.06 + Math.random() * 0.24).toFixed(2);
                 bootCenter.style.filter =
-                  `drop-shadow(-${split.toFixed(1)}px 0 0 rgba(255, 36, 36, 0.78)) ` +
-                  `drop-shadow(${split.toFixed(1)}px 0 0 rgba(0, 229, 255, 0.62)) ` +
+                  `drop-shadow(-${split.toFixed(1)}px 0 0 rgba(255, 36, 36, 0.65)) ` +
+                  `drop-shadow(${split.toFixed(1)}px 0 0 rgba(0, 229, 255, 0.50)) ` +
                   `brightness(${bright}) contrast(${cont})`;
               }
-              if (sigTag) sigTag.style.opacity = Math.random() < 0.72 ? '1' : '0.18';
+              if (sigTag) sigTag.style.opacity = Math.random() < 0.72 ? '1' : '0.22';
               requestAnimationFrame(signalStep);
             } else {
               if (crtScan) crtScan.classList.remove('bad-signal');
               if (sigTag) { sigTag.classList.remove('on'); sigTag.style.opacity = ''; }
               if (rollBar) { rollBar.style.opacity = '0'; rollBar.style.transform = 'translateY(0)'; }
               if (bootCenter) bootCenter.style.filter = '';
-              scheduleCrtSignalDrop(false);
+              scheduleCrtSignalDrop();
             }
           }
           requestAnimationFrame(signalStep);
         }, waitMs);
       }
-      scheduleCrtSignalDrop(true);
+      scheduleCrtSignalDrop();
     })();
 
     // =====================================================================
-    // 6.5 IRREGULAR EVA RED-ALERT FLICKER + 3-LAP CW/CCW DASHED BORDER
+    // 6.5 IRREGULAR EVA RED-ALERT FLICKER (1/3 FREQ + HIGH RANDOMNESS!) + 3-LAP BORDER
     // =====================================================================
     function startIrregularFlicker(el) {
       if (!el) return;
       function step(burstLeft) {
-        // Keep steady green glow when pill-c2 switches to Berserk green
         if (el.classList.contains('green')) {
           el.style.opacity = '1';
           el.style.textShadow = '0 0 8px rgba(62, 232, 92, 0.75)';
-          setTimeout(() => step(0), 250);
+          setTimeout(() => step(0), 400);
           return;
         }
         if (burstLeft > 0) {
           const dim = burstLeft % 2 === 1;
-          el.style.opacity = dim ? (0.14 + Math.random() * 0.34).toFixed(2) : '1';
-          el.style.textShadow = dim ? 'none' : '0 0 11px rgba(255, 42, 36, 0.92)';
-          const ms = dim ? (32 + Math.random() * 78) : (40 + Math.random() * 95);
+          el.style.opacity = dim ? (0.18 + Math.random() * 0.34).toFixed(2) : '1';
+          el.style.textShadow = dim ? 'none' : '0 0 11px rgba(255, 42, 36, 0.90)';
+          const ms = dim ? (36 + Math.random() * 82) : (42 + Math.random() * 98);
           setTimeout(() => step(burstLeft - 1), ms);
           return;
         }
         el.style.opacity = '1';
         el.style.textShadow = '0 0 9px rgba(255, 42, 36, 0.78)';
+        // 1/3 frequency with high-entropy non-cyclic Poisson spacing (1.1s ~ 11.5s)
+        const hold = organicDelayMs(1100, 3200, 11500);
         const r = Math.random();
-        if (r < 0.38) {
-          // Rapid erratic multi-glitch burst (2..5 flickers)
-          const hold = 120 + Math.random() * 420;
-          const flips = 2 * (2 + Math.floor(Math.random() * 3)) - 1;
-          setTimeout(() => step(flips), hold);
-        } else if (r < 0.76) {
-          // Single nervous stutter dip
-          const hold = 180 + Math.random() * 680;
-          setTimeout(() => step(1), hold);
-        } else {
-          // Tense unpredictable pause before next flicker
-          const hold = 650 + Math.random() * 1150;
-          setTimeout(() => step(3), hold);
-        }
+        const flips = r < 0.52 ? 1 : (r < 0.85 ? 3 : 5);
+        setTimeout(() => step(flips), hold);
       }
-      setTimeout(() => step(1), Math.random() * 500);
+      setTimeout(() => step(1), organicDelayMs(800, 2600, 7500));
     }
     startIrregularFlicker(document.getElementById('magi-hdr'));
     startIrregularFlicker(document.getElementById('pill-c2'));
@@ -3565,7 +3468,7 @@
             kanji.style.opacity = '1';
             kanji.style.color = '#ff3024';
             kanji.style.textShadow = BASE_SH;
-            setTimeout(runTopRightFluorescentSwap, 5000 + Math.random() * 2800);
+            setTimeout(runTopRightFluorescentSwap, organicDelayMs(11000, 19500, 38000));
             return;
           }
           const s = seq[k++];
@@ -3579,13 +3482,13 @@
         }
         tick();
       }
-      setTimeout(runTopRightFluorescentSwap, 4600);
+      setTimeout(runTopRightFluorescentSwap, organicDelayMs(9500, 16500, 30000));
     })();
 
-    // 3) High-Realism MAGI System Dashboard: Random Static/EMI Noise + Oscilloscope + Live Telemetry!
+    // 3) High-Realism MAGI System Dashboard: Live Oscilloscope + Telemetry (Analog Noise Removed!)
     const magiBoxEl = document.getElementById('magi-box');
     const magiNoiseCanvas = document.getElementById('magi-noise-canvas');
-    const magiNoiseCtx = magiNoiseCanvas ? magiNoiseCanvas.getContext('2d') : null;
+    if (magiNoiseCanvas) magiNoiseCanvas.style.display = 'none';
     const magiWaveCanvas = document.getElementById('magi-wave-canvas');
     const magiWaveCtx = magiWaveCanvas ? magiWaveCanvas.getContext('2d') : null;
     const magiClockEl = document.getElementById('magi-clock');
@@ -3597,15 +3500,10 @@
     const load3El = document.getElementById('magi-3-load');
 
     let magiNoiseBurstUntil = 0;
-    let magiNextBurstAt = 1.6;
-    let magiNoiseFrameTick = 0;
+    let magiNextBurstAt = 12.0;
     let magiMetricTick = 0;
 
     function syncMagiCanvases() {
-      if (magiNoiseCanvas && magiBoxEl) {
-        magiNoiseCanvas.width = 140;
-        magiNoiseCanvas.height = Math.max(48, Math.round(140 * (magiBoxEl.offsetHeight / Math.max(1, magiBoxEl.offsetWidth))));
-      }
       if (magiWaveCanvas) {
         magiWaveCanvas.width = Math.max(120, magiWaveCanvas.offsetWidth || 240);
         magiWaveCanvas.height = 16;
@@ -3617,72 +3515,13 @@
     }
 
     function updateMagiRealism(elapsed) {
-      // Schedule unpredictable Angel EMI static bursts every 1.4s ~ 4.4s!
+      // Sparse high-randomness waveform surge events (1/3 frequency, no screen shiver or static snow!)
       if (elapsed >= magiNextBurstAt) {
-        const dur = 0.14 + Math.random() * 0.34;
+        const dur = 0.22 + Math.random() * 0.35;
         magiNoiseBurstUntil = elapsed + dur;
-        magiNextBurstAt = magiNoiseBurstUntil + 1.3 + Math.random() * 3.2;
+        magiNextBurstAt = magiNoiseBurstUntil + organicDelayMs(6500, 14000, 32000) / 1000;
       }
       const inBurst = elapsed < magiNoiseBurstUntil;
-
-      // Subtle micro-shiver glitch on MAGI box during intense static burst
-      if (magiBoxEl) {
-        if (inBurst && Math.random() < 0.65) {
-          const jx = (Math.random() - 0.5) * 3.6;
-          const jy = (Math.random() - 0.5) * 1.4;
-          magiBoxEl.style.transform = `translate(${jx.toFixed(1)}px, ${jy.toFixed(1)}px)`;
-        } else {
-          magiBoxEl.style.transform = '';
-        }
-      }
-
-      // Draw CRT Static Snow + Horizontal Scanline Tears (~20fps to keep GPU 60fps silky!)
-      magiNoiseFrameTick++;
-      if (magiNoiseCtx && magiNoiseCanvas && (magiNoiseFrameTick % 3 === 0)) {
-        const nw = magiNoiseCanvas.width;
-        const nh = magiNoiseCanvas.height;
-        magiNoiseCtx.clearRect(0, 0, nw, nh);
-
-        if (inBurst) {
-          magiNoiseCanvas.style.opacity = (0.38 + Math.random() * 0.32).toFixed(2);
-          // Analog static snow pixels
-          const imgData = magiNoiseCtx.createImageData(nw, nh);
-          const d = imgData.data;
-          for (let i = 0; i < d.length; i += 4) {
-            if (Math.random() < 0.34) {
-              const v = 90 + Math.floor(Math.random() * 165);
-              d[i] = berserkMode ? Math.floor(v * 0.45) : v;
-              d[i + 1] = berserkMode ? v : Math.floor(v * 0.42);
-              d[i + 2] = Math.floor(v * 0.48);
-              d[i + 3] = 155 + Math.floor(Math.random() * 100);
-            }
-          }
-          magiNoiseCtx.putImageData(imgData, 0, 0);
-          // 2~4 horizontal RGB interference tear bars
-          const bars = 2 + Math.floor(Math.random() * 3);
-          for (let b = 0; b < bars; b++) {
-            const by = Math.floor(Math.random() * nh);
-            const bh = 1 + Math.floor(Math.random() * 4);
-            magiNoiseCtx.fillStyle = berserkMode
-              ? 'rgba(62, 232, 92, 0.55)'
-              : (b % 2 === 0 ? 'rgba(255, 58, 48, 0.52)' : 'rgba(255, 200, 72, 0.42)');
-            magiNoiseCtx.fillRect(0, by, nw, bh);
-          }
-        } else {
-          // Ambient ultra-light MAGI terminal static dust (keeps text 100% crisp)
-          magiNoiseCanvas.style.opacity = '0.16';
-          for (let k = 0; k < 22; k++) {
-            const rx = Math.floor(Math.random() * nw);
-            const ry = Math.floor(Math.random() * nh);
-            magiNoiseCtx.fillStyle = Math.random() < 0.5 ? 'rgba(255, 80, 68, 0.55)' : 'rgba(255, 255, 255, 0.45)';
-            magiNoiseCtx.fillRect(rx, ry, 2 + Math.floor(Math.random() * 5), 1);
-          }
-          if (Math.random() < 0.16) {
-            magiNoiseCtx.fillStyle = 'rgba(255, 148, 16, 0.25)';
-            magiNoiseCtx.fillRect(0, Math.floor(Math.random() * nh), nw, 1);
-          }
-        }
-      }
 
       // Draw Live MAGI Neural Oscilloscope Waveform
       if (magiWaveCtx && magiWaveCanvas && magiWaveCanvas.offsetParent !== null) {
