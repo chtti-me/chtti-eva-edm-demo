@@ -3386,22 +3386,126 @@
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
       return mesh;
     }
-    const laserStart = [-2.55, 2.08, -0.32];
+
+    // Dynamic Point-to-Point Dual-Layer Particle Beam (100% locked to exact live start & end world positions — ZERO mid-air drift!)
+    const UNIT_CYL_GEO = new THREE.CylinderGeometry(1, 1, 1, 10);
+    const BEAM_UP_AXIS = new THREE.Vector3(0, 1, 0);
+    const tmpBeamDir = new THREE.Vector3();
+    const tmpBeamMid = new THREE.Vector3();
+    const tmpEmitWorld = new THREE.Vector3();
+    const tmpTargetWorld = new THREE.Vector3();
+    const muzzleFlareTex = makeGlowSpriteTex('rgba(255,252,245,1)', 'rgba(255,48,36,0.78)');
+    const impactFlareTex = makeGlowSpriteTex('rgba(255,250,240,1)', 'rgba(255,60,20,0.68)');
+
+    function createLiveLaser(coreRadius, sheathRadius) {
+      const coreMat = matWhiteHot.clone();
+      coreMat.transparent = true;
+      coreMat.opacity = 1.0;
+      const sheathMat = matLaserSheath.clone();
+      const coreMesh = new THREE.Mesh(UNIT_CYL_GEO, coreMat);
+      const sheathMesh = new THREE.Mesh(UNIT_CYL_GEO, sheathMat);
+      coreMesh.frustumCulled = false;
+      sheathMesh.frustumCulled = false;
+      const muzzle = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: muzzleFlareTex, transparent: true, opacity: 1.0,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      const hit = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: impactFlareTex, transparent: true, opacity: 1.0,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      scene.add(coreMesh, sheathMesh, muzzle, hit);
+      return { coreMesh, sheathMesh, coreMat, sheathMat, muzzle, hit, coreRadius, sheathRadius };
+    }
+
+    function updateLiveLaser(beam, pStart, pEnd, intensity, radiusMul) {
+      const active = intensity > 0.02;
+      beam.coreMesh.visible = active;
+      beam.sheathMesh.visible = active;
+      beam.muzzle.visible = active;
+      beam.hit.visible = active;
+      if (!active) return;
+
+      tmpBeamDir.subVectors(pEnd, pStart);
+      const dist = Math.max(0.01, tmpBeamDir.length());
+      tmpBeamDir.multiplyScalar(1 / dist);
+      tmpBeamMid.copy(pStart).add(pEnd).multiplyScalar(0.5);
+
+      const rc = beam.coreRadius * radiusMul;
+      const rs = beam.sheathRadius * radiusMul;
+
+      beam.coreMesh.position.copy(tmpBeamMid);
+      beam.coreMesh.quaternion.setFromUnitVectors(BEAM_UP_AXIS, tmpBeamDir);
+      beam.coreMesh.scale.set(rc, dist, rc);
+      beam.coreMat.opacity = Math.min(1.0, intensity);
+
+      beam.sheathMesh.position.copy(tmpBeamMid);
+      beam.sheathMesh.quaternion.setFromUnitVectors(BEAM_UP_AXIS, tmpBeamDir);
+      beam.sheathMesh.scale.set(rs, dist, rs);
+      beam.sheathMat.opacity = Math.min(0.62, 0.52 * intensity);
+
+      // Glowing muzzle flare locked directly onto Ramiel's crystal firing port!
+      const ms = (0.72 + 0.58 * radiusMul) * Math.min(1.0, intensity);
+      beam.muzzle.position.copy(pStart);
+      beam.muzzle.scale.set(ms, ms, 1);
+      beam.muzzle.material.opacity = Math.min(1.0, intensity);
+
+      // Blazing impact explosion locked directly onto the Terminal Dogma / A.T. Field hit point!
+      const hs = (0.85 + 0.65 * radiusMul) * Math.min(1.0, intensity);
+      beam.hit.position.copy(pEnd);
+      beam.hit.scale.set(hs, hs, 1);
+      beam.hit.material.opacity = Math.min(1.0, intensity);
+    }
+
+    // 7 Real Physical Firing Aperture Anchors directly mounted ON Ramiel's rotating 3.22m sapphire crystal surface!
+    // Regular octahedron surface equation: |x| + |y| + |z| = 3.22 (facets, edges & lower apex!)
+    const RAMIEL_PORT_COORDS = [
+      [ 1.07, -1.07,  1.07], // Front-Right Lower Facet center
+      [-1.07, -1.07,  1.07], // Front-Left Lower Facet center
+      [ 1.07, -1.07, -1.07], // Rear-Right Lower Facet center
+      [-1.07, -1.07, -1.07], // Rear-Left Lower Facet center
+      [ 0.00, -3.14,  0.00], // Bottom Apex Drill Cannon tip!
+      [ 2.18, -0.52,  0.52], // Equatorial Right-Front Crystal Edge
+      [ 0.52, -0.52,  2.18]  // Equatorial Front-Left Crystal Edge
+    ];
+    const ramielPorts = RAMIEL_PORT_COORDS.map(([x, y, z]) => {
+      const anchor = new THREE.Object3D();
+      anchor.position.set(x, y, z);
+      angelGroup.add(anchor);
+      return anchor;
+    });
+
+    // Primary Heavy Positron Beam (always exits from Ramiel's live front-most facing crystal port -> A.T. Field / Terminal Dogma!)
     const laserEnd = [-0.14, 0.28, 1.54];
-    const angelLaser = new THREE.Group();
-    angelLaser.add(makeBeam(laserStart, laserEnd, 0.034, matWhiteHot));
-    angelLaser.add(makeBeam(laserStart, laserEnd, 0.115, matLaserSheath));
-    scene.add(angelLaser);
+    const primaryTargetVec = new THREE.Vector3(...laserEnd);
+    const angelPrimaryLaser = createLiveLaser(0.042, 0.138);
 
-    const impactFlare = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeGlowSpriteTex('rgba(255,250,240,1)', 'rgba(255,60,20,0.65)'),
-      blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    impactFlare.position.set(...laserEnd);
-    impactFlare.scale.set(1.15, 1.15, 1);
-    scene.add(impactFlare);
+    // 3 Continuous Multi-Angle Barrage Beams erupting from different parts of Ramiel's body onto GeoFront & Neo-Tokyo-3!
+    const ramielBarrageConfigs = [
+      {
+        beam: createLiveLaser(0.028, 0.095),
+        portOffset: 0,
+        period: 2.35, phase: 0.0, duty: 0.68,
+        baseTarget: new THREE.Vector3(0.45, 0.55, -0.35),   // GeoFront Armored Pyramid upper flank
+        sweepAmp:   new THREE.Vector3(0.75, 0.35, 0.65)
+      },
+      {
+        beam: createLiveLaser(0.026, 0.088),
+        portOffset: 2,
+        period: 1.95, phase: 0.72, duty: 0.64,
+        baseTarget: new THREE.Vector3(-1.35, -0.55, 0.95),  // Terminal Dogma ground shaft & left defenses
+        sweepAmp:   new THREE.Vector3(0.95, 0.22, 0.85)
+      },
+      {
+        beam: createLiveLaser(0.025, 0.084),
+        portOffset: 4,
+        period: 2.65, phase: 1.55, duty: 0.62,
+        baseTarget: new THREE.Vector3(1.15, -0.35, 1.25),   // Right GeoFront perimeter & A.T. Field rim
+        sweepAmp:   new THREE.Vector3(0.68, 0.42, 0.72)
+      }
+    ];
 
-    // 65 Physics Sparks bouncing off the wet concrete floor
+    // 65 Physics Sparks bouncing off the wet concrete floor from the primary Terminal Dogma impact point!
     const SPARK_N = 65;
     const sparkGeo = new THREE.BufferGeometry();
     const sparkPos = new Float32Array(SPARK_N * 3);
@@ -4736,15 +4840,54 @@
       );
       camera.lookAt(camState.tx, camState.ty, camState.tz);
 
-      // Animate C2: Colossal 3.5x Ramiel AI Angel + Molten Core + Dual-Layer Laser + Sparks
+      // Animate C2: Colossal 3.5x Ramiel AI Angel + Molten Core + Multi-Aperture Particle Beams locked ON Ramiel's body!
       angelGroup.rotation.y = elapsed * (berserkMode ? 1.05 : 0.42);
       angelGroup.position.y = ANGEL_HOME.y + Math.sin(elapsed * 1.4) * 0.18;
+      angelGroup.updateMatrixWorld(true);
       angelInnerCore.scale.setScalar(0.92 + 0.18 * Math.sin(elapsed * 6.0));
-      const laserPulse = 0.78 + 0.38 * Math.sin(elapsed * 11.0);
-      angelLaser.scale.set(laserPulse, 1, laserPulse);
-      angelLaser.visible = !berserkMode || Math.sin(elapsed * 18) > 0.25;
-      const flSize = berserkMode ? 0.45 : 1.0 + 0.45 * Math.abs(Math.sin(elapsed * 7.5));
-      impactFlare.scale.set(flSize, flSize, 1);
+
+      // 1) Primary Heavy Positron Beam: continuously exits from whichever Ramiel surface port currently faces Terminal Dogma closest!
+      let bestPort = ramielPorts[0];
+      let bestDistSq = Infinity;
+      for (let i = 0; i < ramielPorts.length; i++) {
+        ramielPorts[i].getWorldPosition(tmpEmitWorld);
+        const d2 = tmpEmitWorld.distanceToSquared(primaryTargetVec);
+        if (d2 < bestDistSq) {
+          bestDistSq = d2;
+          bestPort = ramielPorts[i];
+        }
+      }
+      bestPort.getWorldPosition(tmpEmitWorld);
+      const laserPulse = 0.82 + 0.34 * Math.sin(elapsed * 11.0);
+      const primaryOn = !berserkMode || Math.sin(elapsed * 18) > 0.25;
+      updateLiveLaser(angelPrimaryLaser, tmpEmitWorld, primaryTargetVec, primaryOn ? 1.0 : 0.0, laserPulse);
+
+      // 2) 3 Staggered Multi-Surface Barrage Beams erupting continuously from DIFFERENT facets & apex of Ramiel's body!
+      for (let bIdx = 0; bIdx < ramielBarrageConfigs.length; bIdx++) {
+        const cfg = ramielBarrageConfigs[bIdx];
+        const cycleIdx = Math.floor((elapsed + cfg.phase) / cfg.period);
+        const u = ((elapsed + cfg.phase) % cfg.period) / cfg.period; // 0..1 within firing burst
+        const portIdx = (cycleIdx * 2 + cfg.portOffset) % ramielPorts.length;
+        ramielPorts[portIdx].getWorldPosition(tmpEmitWorld);
+
+        // Smooth beam envelope: sharp fire-up -> sustained sweeping burn -> clean cut-off
+        let env = 0;
+        if (u < cfg.duty) {
+          const k = u / cfg.duty;
+          env = k < 0.12 ? (k / 0.12) : (k > 0.85 ? (1 - k) / 0.15 : 1.0);
+        }
+        if (berserkMode) env *= (0.45 + 0.55 * Math.max(0, Math.sin(elapsed * 16 + bIdx * 2.1)));
+
+        // Sweep target across GeoFront / Terminal Dogma (deflected higher onto A.T. Dome when Berserk!)
+        const sweepT = elapsed * (0.9 + bIdx * 0.35) + cycleIdx * 1.7;
+        tmpTargetWorld.set(
+          cfg.baseTarget.x + Math.sin(sweepT) * cfg.sweepAmp.x,
+          cfg.baseTarget.y + Math.cos(sweepT * 0.8) * cfg.sweepAmp.y + (berserkMode ? 0.65 : 0.0),
+          cfg.baseTarget.z + Math.cos(sweepT * 1.15) * cfg.sweepAmp.z
+        );
+        const subPulse = 0.78 + 0.30 * Math.sin(elapsed * 14.0 + bIdx * 2.0);
+        updateLiveLaser(cfg.beam, tmpEmitWorld, tmpTargetWorld, env, subPulse);
+      }
 
       const spArr = sparkGeo.attributes.position.array;
       for (let i = 0; i < SPARK_N; i++) {
