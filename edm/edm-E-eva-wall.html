@@ -11,8 +11,8 @@
   <link rel="icon" type="image/png" sizes="64x64" href="https://chtti-me.github.io/chtti-eva-edm-demo/assets/favicon-eva00.png?v=1">
   <link rel="shortcut icon" type="image/png" href="https://chtti-me.github.io/chtti-eva-edm-demo/assets/favicon-eva00.png?v=1">
   <link rel="apple-touch-icon" sizes="180x180" href="https://chtti-me.github.io/chtti-eva-edm-demo/assets/apple-touch-eva00.png?v=1">
-  <!-- Silently prefetch trimmed BGM & Three.js while viewing poster so clicking enters & plays in <0.1s! -->
-  <link rel="prefetch" href="https://chtti-me.github.io/chtti-eva-edm-demo/assets/decisive-battle.mp3?v=3" as="audio">
+  <!-- Preload trimmed BGM & Three.js while viewing poster so clicking ignites audio in <0.05s with ZERO autoplay block! -->
+  <link rel="preload" as="audio" href="https://chtti-me.github.io/chtti-eva-edm-demo/assets/decisive-battle.mp3?v=3" type="audio/mpeg" fetchpriority="high">
   <link rel="prefetch" href="https://chtti-me.github.io/chtti-eva-edm-demo/vendor/three.min.js" as="script">
   <!--[if gte mso 9]>
   <xml>
@@ -52,7 +52,7 @@
         <table role="presentation" class="wrapper" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px; background-color:#FFFFFF; border:1px solid #2A1216;">
           <tr>
             <td align="center" style="padding:0; font-size:0; line-height:0; background-color:#FFFFFF;">
-              <a href="https://chtti-me.github.io/chtti-eva-edm-demo/" style="text-decoration:none; display:block;" title="點擊進入 MAGI System，今、まさに開戦中だ！">
+              <a id="wall-enter-link" href="https://chtti-me.github.io/chtti-eva-edm-demo/" style="text-decoration:none; display:block;" title="點擊進入 MAGI System，今、まさに開戦中だ！">
                 <img src="https://chtti-me.github.io/chtti-eva-edm-demo/assets/hero-eva-E-wall.gif?v=15" width="600" height="736" class="fluid-img"
                      alt="▶ 點擊進入 MAGI System，今、まさに開戦中だ！｜中華電信學院 CB2BBP002｜企業AI轉型經驗分享 - AI時代的資安思維：產品經理與專案經理的風險判斷與治理實務｜115/12/15(二)・12/16(三) 14:00-16:00 Teams 直播｜主講：陳凱翔 (Wisely Chen)"
                      style="width:100%; max-width:600px; height:auto; display:block; color:#111111; font-size:16px; font-weight:bold; text-align:center; background-color:#FFFFFF;">
@@ -70,14 +70,71 @@
     </tr>
   </table>
 
+  <audio id="wall-bgm" preload="auto" loop playsinline>
+    <source src="https://chtti-me.github.io/chtti-eva-edm-demo/assets/decisive-battle.mp3?v=3" type="audio/mpeg">
+  </audio>
   <script>
-    try {
-      fetch('https://cb2bbp002-eva.zeabur.app/api/track', {
-        method: 'POST', mode: 'cors', keepalive: true,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event: 'view_edm_wall', page: '/edm/edm-E-eva-wall.html', source: 'GitHub Pages', stage: '文字雲海報頁', ref: document.referrer || '' })
-      }).catch(() => {});
-    } catch (_) {}
+    (function () {
+      try {
+        fetch('https://cb2bbp002-eva.zeabur.app/api/track', {
+          method: 'POST', mode: 'cors', keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event: 'view_edm_wall', page: '/edm/edm-E-eva-wall.html', source: 'GitHub Pages', stage: '文字雲海報頁', ref: document.referrer || '' })
+        }).catch(function () {});
+      } catch (_) {}
+
+      const link = document.getElementById('wall-enter-link');
+      const bgm = document.getElementById('wall-bgm');
+      let entered = false;
+
+      function setWallFavicon(unit) {
+        const bust = '?v=1&t=' + Date.now();
+        document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
+        const icon = document.createElement('link');
+        icon.rel = 'icon'; icon.type = 'image/png'; icon.sizes = '64x64';
+        icon.href = 'https://chtti-me.github.io/chtti-eva-edm-demo/assets/favicon-' + unit + '.png' + bust;
+        document.head.appendChild(icon);
+      }
+
+      window.addEventListener('message', function (ev) {
+        if (!ev || !ev.data) return;
+        if (ev.data.type === 'eva-favicon' && ev.data.unit) {
+          setWallFavicon(ev.data.unit);
+        } else if (ev.data.type === 'eva-bgm-ensure' && bgm && bgm.paused) {
+          bgm.play().catch(function () {});
+        }
+      });
+
+      if (link) {
+        link.addEventListener('click', function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          if (entered) return;
+          entered = true;
+
+          if (bgm) {
+            bgm.volume = 0.92;
+            bgm.play().catch(function () {});
+          }
+
+          setWallFavicon('eva02');
+          document.title = '【人類資安補完計畫】企業AI轉型經驗分享 - AI時代的資安思維｜CB2BBP002 3D 戰情指揮室';
+          document.documentElement.style.overflow = 'hidden';
+          document.body.style.overflow = 'hidden';
+          document.body.style.background = '#040508';
+
+          const frame = document.createElement('iframe');
+          frame.src = '../?extbgm=1';
+          frame.setAttribute('allow', 'autoplay; fullscreen');
+          frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100vh;height:100dvh;border:0;z-index:9999;background:#040508;display:block;';
+          frame.addEventListener('load', function () {
+            try { frame.contentWindow.focus(); } catch (_) {}
+          });
+          document.body.appendChild(frame);
+          try { history.replaceState(null, '', '../'); } catch (_) {}
+        });
+      }
+    })();
   </script>
 </body>
 </html>

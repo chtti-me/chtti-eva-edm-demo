@@ -1459,8 +1459,8 @@
   </style>
 </head>
 <body>
-  <!-- Native Zeabur-Hosted DECISIVE BATTLE.mp3 (trimmed intro!) — Instant (<0.1s) autoplay on Boot Splash & seamless continuation! -->
-  <audio id="eva-bgm" autoplay preload="auto" loop playsinline>
+  <!-- Native Zeabur-Hosted DECISIVE BATTLE.mp3 (trimmed intro!) — Controlled by millisecond-0 bootstrap (zero double audio in extbgm mode!) -->
+  <audio id="eva-bgm" preload="auto" loop playsinline>
     <source src="assets/decisive-battle.mp3?v=3" type="audio/mpeg">
     <source src="../assets/decisive-battle.mp3?v=3" type="audio/mpeg">
   </audio>
@@ -1516,7 +1516,9 @@
   <script>
     (function bootAudioImmediate() {
       const evaBgm = document.getElementById('eva-bgm');
-      window.__bgmPlaying = false;
+      const extBgmMode = (new URLSearchParams(location.search).get('extbgm') === '1');
+      window.__extBgmMode = extBgmMode;
+      window.__bgmPlaying = extBgmMode;
       window.__pendingLaunch = false;
 
       function updateBootAudioHint() {
@@ -1533,6 +1535,12 @@
       window.__updateBootAudioHint = updateBootAudioHint;
 
       function ensureBGMPlaying() {
+        if (extBgmMode) {
+          window.__bgmPlaying = true;
+          updateBootAudioHint();
+          try { window.parent.postMessage({ type: 'eva-bgm-ensure' }, '*'); } catch (_) {}
+          return;
+        }
         if (!evaBgm) return;
         if (!evaBgm.paused && !evaBgm.ended) {
           window.__bgmPlaying = true;
@@ -1563,21 +1571,22 @@
         ensureBGMPlaying();
       };
 
-      if (evaBgm) {
+      if (extBgmMode) {
+        updateBootAudioHint();
+      } else if (evaBgm) {
         evaBgm.volume = 0.92;
         evaBgm.addEventListener('playing', () => {
           window.__bgmPlaying = true;
           updateBootAudioHint();
         });
-        // Retry immediately once initial MP3 chunk arrives (crucial when coming from edm-E-eva-wall.html!)
+        // Retry immediately once initial MP3 chunk arrives
         evaBgm.addEventListener('loadeddata', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
         evaBgm.addEventListener('canplay', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
+        // Attempt immediate unmuted autoplay on millisecond 0 + retry on pageshow/DOMContentLoaded
+        ensureBGMPlaying();
+        window.addEventListener('pageshow', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
+        document.addEventListener('DOMContentLoaded', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
       }
-
-      // Attempt immediate unmuted autoplay on millisecond 0 + retry on pageshow/DOMContentLoaded
-      ensureBGMPlaying();
-      window.addEventListener('pageshow', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
-      document.addEventListener('DOMContentLoaded', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
 
       // If browser blocks cold direct autoplay, the VERY FIRST tap/click/key ignites audio in <30ms!
       ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
@@ -1978,7 +1987,10 @@
     // =====================================================================
     const evaBgm = document.getElementById('eva-bgm');
     const ensureBGMPlaying = window.ensureBGMPlaying || function () {};
-    const startYouTubeBGM = ensureBGMPlaying;
+    // Only use native <audio autoplay> when NOT hosted inside the seamless EDM shell (prevents double audio!)
+    if (window.__extBgmMode && evaBgm) {
+      try { evaBgm.pause(); evaBgm.autoplay = false; } catch (_) {}
+    }
 
     // =====================================================================
     // 4. PHOTOREALISTIC 60FPS THREE.JS PBR EVANGELION 3D WAR-ROOM SCENE
@@ -3885,6 +3897,7 @@
     function closeSyllabus() { document.getElementById('syllabus-modal').classList.remove('open'); }
 
     function swapEvaFavicon(unit) {
+      try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'eva-favicon', unit }, '*'); } catch (_) {}
       const base = location.pathname.includes('/web/') ? '../assets/' : 'assets/';
       const bust = `?v=1&t=${Date.now()}`;
       document.querySelectorAll('link[rel*="icon"]').forEach(el => el.remove());
