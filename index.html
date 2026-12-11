@@ -1585,6 +1585,47 @@
           if (!window.__bgmPlaying) ensureBGMPlaying();
         }, { capture: true, passive: true });
       });
+
+      // Lightweight Non-Blocking Telemetry Beacon (reports live funnel & presence to Zeabur MAGI Monitor)
+      const isGhPages = /github\.io/i.test(location.hostname || '');
+      const trackUrl = isGhPages ? 'https://cb2bbp002-eva.zeabur.app/api/track' : '/api/track';
+      const sidKey = 'eva_cb2_sid';
+      let sid = '';
+      try {
+        sid = sessionStorage.getItem(sidKey) || (Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4));
+        sessionStorage.setItem(sidKey, sid);
+      } catch (_) { sid = Math.random().toString(36).slice(2, 10); }
+      window.__evaCurrentStage = '啟動頁（使徒、侵入）';
+
+      window.trackEvaEvent = function (eventName, stageOverride) {
+        try {
+          if (stageOverride) window.__evaCurrentStage = stageOverride;
+          const payload = JSON.stringify({
+            event: eventName,
+            sid,
+            page: location.pathname || '/',
+            source: isGhPages ? 'GitHub Pages' : 'Zeabur',
+            stage: window.__evaCurrentStage,
+            ref: document.referrer || ''
+          });
+          if (navigator.sendBeacon && !isGhPages) {
+            navigator.sendBeacon(trackUrl, new Blob([payload], { type: 'application/json' }));
+          } else if (typeof fetch === 'function') {
+            fetch(trackUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true, mode: 'cors' }).catch(() => {});
+          }
+        } catch (_) {}
+      };
+
+      // On GitHub Pages (static host), report initial splash view to Zeabur monitor; on Zeabur, server logs GET / automatically!
+      if (isGhPages) {
+        setTimeout(() => window.trackEvaEvent('view_splash', '啟動頁（使徒、侵入）'), 300);
+      } else {
+        setTimeout(() => window.trackEvaEvent('heartbeat', '啟動頁（使徒、侵入）'), 1200);
+      }
+      // Keep live viewer presence fresh every 20s while tab is visible
+      setInterval(() => {
+        if (!document.hidden) window.trackEvaEvent('heartbeat');
+      }, 20000);
     })();
   </script>
 
@@ -1710,7 +1751,7 @@
         <!-- Right: Dynamic Sync Rate + Compact Red Circular Registration Button + Clean Details -->
         <div class="action-box">
           <div class="sync-badge sync-green" id="sync-meter" style="width:100%; text-align:center;">同步率 128%</div>
-          <a class="cta-circle" href="https://tis12.cht.com.tw/jap/tis/classDoneQueryByPro.jsp?classid=CB2BBP002" target="_blank">
+          <a class="cta-circle" href="https://tis12.cht.com.tw/jap/tis/classDoneQueryByPro.jsp?classid=CB2BBP002" target="_blank" onclick="if(window.trackEvaEvent) window.trackEvaEvent('click_register','🔴 點擊報名課程');">
             報名
           </a>
           <button class="syllabus-trigger" id="btn-syllabus" onclick="openSyllabus()">
@@ -3772,6 +3813,7 @@
       b.textContent = berserkMode ? '⚡ 全防壁已展開' : '⚡ 初號機暴走（全防壁展開）';
 
       if (berserkMode) {
+        if (window.trackEvaEvent) window.trackEvaEvent('berserk_on', '3D MAGI 戰情室（初號機暴走中）');
         // STAGE 1: 1.0s Silky Cinematic Camera Cutscene straight to Unit-01's unobstructed front (Desktop & Mobile)!
         const goal = getUnit01HeroShot();
         berserkCamFrom.theta = camState.theta;
@@ -3836,7 +3878,10 @@
       }
     }
 
-    function openSyllabus() { document.getElementById('syllabus-modal').classList.add('open'); }
+    function openSyllabus() {
+      document.getElementById('syllabus-modal').classList.add('open');
+      if (window.trackEvaEvent) window.trackEvaEvent('open_syllabus', '查看課程大綱');
+    }
     function closeSyllabus() { document.getElementById('syllabus-modal').classList.remove('open'); }
 
     function swapEvaFavicon(unit) {
@@ -4549,6 +4594,7 @@
       setSyncRate(Math.floor(Math.random() * 401));
       scheduleNextSync();
       applyAct(0);
+      if (window.trackEvaEvent) window.trackEvaEvent('enter_magi', '3D MAGI 戰情室');
     }
 
     // Expose interactive HTML onclick handlers globally since 3D init runs inside non-blocking closure!

@@ -70,5 +70,14 @@
     </tr>
   </table>
 
+  <script>
+    try {
+      fetch('https://cb2bbp002-eva.zeabur.app/api/track', {
+        method: 'POST', mode: 'cors', keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'view_edm_wall', page: '/edm/edm-E-eva-wall.html', source: 'GitHub Pages', stage: '文字雲海報頁', ref: document.referrer || '' })
+      }).catch(() => {});
+    } catch (_) {}
+  </script>
 </body>
 </html>
