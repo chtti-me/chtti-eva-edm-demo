@@ -2691,12 +2691,12 @@
     );
     scene.add(evaUnit01Group);
 
-    // Tactical Catapult Launch Pad under Unit-01
-    const padBase = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.96, 0.10, 6), matArmor);
-    padBase.position.y = 0.05; padBase.receiveShadow = true;
+    // Wide Tactical Catapult Launch Pad under Unit-01 (covers full wide combat stance so both boots stand squarely on deck!)
+    const padBase = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.50, 0.10, 6), matArmor);
+    padBase.position.set(0, 0.05, -0.22); padBase.receiveShadow = true;
     evaUnit01Group.add(padBase);
-    const padRing = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.022, 8, 6), matGreenGlow);
-    padRing.rotation.x = Math.PI / 2; padRing.position.y = 0.11;
+    const padRing = new THREE.Mesh(new THREE.TorusGeometry(1.40, 0.024, 8, 6), matGreenGlow);
+    padRing.rotation.x = Math.PI / 2; padRing.position.set(0, 0.11, -0.22);
     evaUnit01Group.add(padRing);
 
     // Dedicated Hero Key + Rim Spotlights following Unit-01 at (5.15, -1.40, 3.08)!
@@ -2712,8 +2712,8 @@
       color: 0x3ee85c, transparent: true, opacity: 0.0, side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const evaAuraRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 1.35, 24), evaAuraMat);
-    evaAuraRing.rotation.x = -Math.PI / 2; evaAuraRing.position.y = 0.13;
+    const evaAuraRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.85, 24), evaAuraMat);
+    evaAuraRing.rotation.x = -Math.PI / 2; evaAuraRing.position.set(0, 0.13, -0.22);
     evaUnit01Group.add(evaAuraRing);
 
     // =====================================================================
@@ -2797,13 +2797,15 @@
       return new THREE.CanvasTexture(c);
     }
 
-    const BERSERK_CAM_DUR = 1.00;   // 1.0s silky cinematic camera glide straight to Unit-01 front!
-    const BERSERK_FLASH_DUR = 0.78; // 0.5~1.0s body flash right after camera locks onto Unit-01!
-    let berserkPhase = 'idle';      // 'idle' | 'camera' | 'flash' | 'awakened'
+    const BERSERK_CAM_DUR = 1.00;     // 1.0s silky cinematic camera glide toward Unit-01
+    const BERSERK_FLASH_START = 0.34; // Body flash begins WHILE camera is still gliding in (zero dead wait!)
+    const BERSERK_FLASH_DUR = 0.68;   // 0.68s radiant awakening burst finishing right as camera settles!
+    const BERSERK_HALO_START = 0.86;  // Angelic Halo blooms seamlessly from the tail of the flash!
+    let berserkPhase = 'idle';        // 'idle' | 'camera' | 'awakened'
     let berserkCamTimer = 0.0;
-    let berserkFlashTimer = 0.0;
+    let berserkElapsed = 0.0;
     const berserkCamFrom = { theta: 0, phi: 1.15, dist: 10, tx: 0, ty: 0, tz: 0 };
-    const berserkCamTo   = { theta: -1.32, phi: 1.32, dist: 5.4, tx: 5.05, ty: 0.62, tz: 3.00 };
+    const berserkCamTo   = { theta: -1.30, phi: 1.27, dist: 11.2, tx: 4.55, ty: 1.32, tz: 2.82 };
 
     // Understated-Luxury Divine Shimmer + Champagne/Bronze/Blue-Violet Iridescent Armor Shader Uniforms!
     const evaDivineUniforms = {
@@ -3010,16 +3012,21 @@
 
     let evaHaloAlpha = 0.0;
     let evaUnit01Model = null;
-    let evaModelBaseY = 0.0;      // Grounded mortal feet Y on launch pad
-    let evaFloatOffset = 0.0;     // 0.0 = grounded human, ~1.12 = levitating awakened God!
+    let evaModelBaseY = 0.0;      // Rest-pose model Y
+    let evaFootRestAnkleY = 0.388;// Rest-pose ankle Y when boot soles sit flush on padTop (y=0.10)
+    let evaFloatOffset = 0.0;     // 0.0 = grounded human (feet locked on pad!), ~1.15 = levitating awakened God!
     let evaGodSpearLerp = 0.0;    // 0.0 = low combat thrust, 1.0 = imperial elevated god-lance hold!
     let evaMixer = null;
     let evaIdleAction = null;
     let evaBerserkAction = null;
     let evaHeadBone = null;
     let evaSpearHandBone = null;
+    let evaFootLBone = null;
+    let evaFootRBone = null;
     const tmpHeadWorld = new THREE.Vector3();
     const tmpHandWorld = new THREE.Vector3();
+    const tmpFootL = new THREE.Vector3();
+    const tmpFootR = new THREE.Vector3();
     const tmpSpearDir = new THREE.Vector3();
     const SPEAR_UP = new THREE.Vector3(0, 1, 0);
     // Roll so the iconic twin-pronged fork flares flat and fully visible toward the viewer!
@@ -3135,9 +3142,19 @@
           evaHeadBone = mdl.getObjectByName('Head') || null;
           // Attach Spear of Longinus to Hand_L (camera-facing near hand when facing left toward Ramiel -> 100% unobstructed!)
           evaSpearHandBone = mdl.getObjectByName('Hand_L') || mdl.getObjectByName('Hand_R') || null;
+          evaFootLBone = mdl.getObjectByName('Foot_L') || null;
+          evaFootRBone = mdl.getObjectByName('Foot_R') || null;
           longinusGroup.visible = true;
           evaUnit01Model = mdl;
           evaUnit01Group.add(mdl);
+
+          // Record exact rest-pose ankle Y (when boot soles sit 100% flush on padTop = 0.10) for real-time foot-ground pinning!
+          evaUnit01Group.updateMatrixWorld(true);
+          if (evaFootLBone && evaFootRBone) {
+            evaFootLBone.getWorldPosition(tmpFootL); evaUnit01Group.worldToLocal(tmpFootL);
+            evaFootRBone.getWorldPosition(tmpFootR); evaUnit01Group.worldToLocal(tmpFootR);
+            evaFootRestAnkleY = Math.min(tmpFootL.y, tmpFootR.y);
+          }
 
           // Live Skeletal Animation Mixer (CombatIdle <-> BerserkAwaken cross-fade!)
           if (gltf.animations && gltf.animations.length > 0 && typeof THREE.AnimationMixer === 'function') {
@@ -3468,7 +3485,7 @@
       const startHold = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (berserkPhase === 'camera') berserkPhase = 'flash';
+        if (berserkPhase === 'camera') berserkPhase = 'awakened';
         fpsPadHeld[dir] = true;
         btn.classList.add('held');
         manualIdleTimer = 14.0;
@@ -3494,7 +3511,7 @@
       if (/^(KeyW|KeyA|KeyS|KeyD|KeyQ|KeyE|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight)$/.test(code)) {
         if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
         fpsKeys[code] = true;
-        if (berserkPhase === 'camera') berserkPhase = 'flash';
+        if (berserkPhase === 'camera') berserkPhase = 'awakened';
         manualIdleTimer = 14.0;
       }
     });
@@ -3514,7 +3531,7 @@
       dragging = true;
       panMode = (e.button === 2 || e.button === 1 || e.shiftKey);
       // Allow manual orbit/pan immediately if user interacts during a cutscene
-      if (berserkPhase === 'camera') berserkPhase = 'flash';
+      if (berserkPhase === 'camera') berserkPhase = 'awakened';
       prevX = downX = e.clientX;
       prevY = downY = e.clientY;
       manualIdleTimer = 14.0;
@@ -3669,15 +3686,15 @@
 
     function getUnit01HeroShot() {
       const isPortrait = window.innerWidth < window.innerHeight;
-      // Pulled-back unobstructed front-3/4 hero shot framing Unit-01's ENTIRE levitating ascension
-      // (clear floating gap above launch pad + full armor + raised Spear of Longinus + Angelic Halo)!
+      // Wide unobstructed front-3/4 hero shot where (Unit-01 + Spear of Longinus) spans ~50% of the open viewport width,
+      // framing the entire levitation from grounded launch pad & air gap under feet up to the Spear tip & Angelic Halo!
       return {
         theta: -1.30,
-        phi:   isPortrait ? 1.28 : 1.30,
-        dist:  isPortrait ? 9.45 : 7.45,
-        tx:    5.05,
-        ty:    isPortrait ? 1.38 : 1.08,
-        tz:    3.02
+        phi:   1.27,
+        dist:  isPortrait ? 14.8 : 11.2,
+        tx:    4.55,
+        ty:    isPortrait ? 1.55 : 1.32,
+        tz:    2.82
       };
     }
 
@@ -3715,12 +3732,18 @@
 
         berserkPhase = 'camera';
         berserkCamTimer = 0.0;
-        berserkFlashTimer = 0.0;
+        berserkElapsed = 0.0;
         evaHaloAlpha = 0.0;
         evaHaloGroup.visible = false;
         evaBodyFlashGroup.visible = false;
         evaBodyFlashLight.intensity = 0;
-        manualIdleTimer = 11.5; // Hold hero close-up cleanly so audience enjoys the full Awakening sequence!
+        manualIdleTimer = 11.5; // Hold hero framing cleanly so audience enjoys the full Awakening sequence!
+
+        // Start skeletal pose transition IMMEDIATELY as camera begins gliding in (zero waiting after camera arrives!)
+        if (evaIdleAction && evaBerserkAction && evaBerserkAction !== evaIdleAction) {
+          evaBerserkAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+          evaIdleAction.crossFadeTo(evaBerserkAction, 0.72, true);
+        }
 
         alertLight.color.setHex(0x8b3cf0);
         unit01Light.intensity = 4.2;
@@ -3736,7 +3759,7 @@
       } else {
         berserkPhase = 'idle';
         berserkCamTimer = 0.0;
-        berserkFlashTimer = 0.0;
+        berserkElapsed = 0.0;
         evaBodyFlashGroup.visible = false;
         evaBodyFlashLight.intensity = 0;
         alertLight.color.setHex(0xff1e18);
@@ -4502,8 +4525,9 @@
       }
 
       if (launched) {
+        if (berserkMode) berserkElapsed += dt;
         if (berserkPhase === 'camera') {
-          // 1.0s Silky Cubic Ease-In-Out Camera Glide directly to Unit-01's front close-up!
+          // 1.0s Silky Cubic Ease-In-Out Camera Glide toward Unit-01 (Awakening pose, levitation & flash run IN PARALLEL!)
           berserkCamTimer += dt;
           const u = Math.min(1.0, berserkCamTimer / BERSERK_CAM_DUR);
           const e = u < 0.5 ? (4 * u * u * u) : (1 - Math.pow(-2 * u + 2, 3) / 2);
@@ -4514,13 +4538,7 @@
           camState.ty    = camState.tty         = berserkCamFrom.ty    + (berserkCamTo.ty    - berserkCamFrom.ty)    * e;
           camState.tz    = camState.ttz         = berserkCamFrom.tz    + (berserkCamTo.tz    - berserkCamFrom.tz)    * e;
           if (u >= 1.0) {
-            // Camera arrived right in front of Unit-01 -> ignite 0.78s Awakening Body Flash + Berserk pose!
-            berserkPhase = 'flash';
-            berserkFlashTimer = BERSERK_FLASH_DUR;
-            if (evaIdleAction && evaBerserkAction && evaBerserkAction !== evaIdleAction) {
-              evaBerserkAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-              evaIdleAction.crossFadeTo(evaBerserkAction, 0.45, true);
-            }
+            berserkPhase = 'awakened';
           }
         } else if (manualIdleTimer > 0) {
           manualIdleTimer = Math.max(0, manualIdleTimer - dt);
@@ -4656,26 +4674,38 @@
       scanRing.rotation.z = elapsed * 1.4;
 
       // Animate Live Skeletal Evangelion Unit-01 GLB (THREE.AnimationMixer!)
-      // Mortal Human (feet planted on launch pad) -> Ascended God (feet levitating +1.12 above pad!)
-      const isAscendingGod = berserkMode && (berserkPhase === 'flash' || berserkPhase === 'awakened');
-      const floatTarget = isAscendingGod ? 1.12 : 0.0;
-      evaFloatOffset += (floatTarget - evaFloatOffset) * (1 - Math.exp(-2.8 * dt));
-      const godHoverBob = (evaFloatOffset > 0.04) ? (Math.sin(elapsed * 2.15) * 0.095 * Math.min(1.0, evaFloatOffset)) : 0.0;
+      // Mortal Human: REAL-TIME FOOT-SOLE PINNING locks both boots squarely onto padTop (0.000m float, zero bob!)
+      // Ascended God: begins lifting smoothly WHILE camera glides in (t >= 0.08s) up to +1.15 floating God-Form!
+      const isAscendingGod = berserkMode && berserkElapsed >= 0.08;
+      const floatTarget = isAscendingGod ? 1.15 : 0.0;
+      evaFloatOffset += (floatTarget - evaFloatOffset) * (1 - Math.exp(-3.0 * dt));
+      const godBlend = Math.min(1.0, evaFloatOffset / 0.35);
+      const godHoverBob = godBlend * (Math.sin(elapsed * 2.15) * 0.095);
 
-      if (evaUnit01Model) {
-        evaUnit01Model.position.y = evaModelBaseY + evaFloatOffset + godHoverBob;
-      }
       if (evaMixer) {
         evaMixer.update(dt);
-      } else if (evaUnit01Model) {
-        const breathFreq = berserkMode ? 4.4 : 2.1;
-        evaUnit01Model.position.y += Math.sin(elapsed * breathFreq) * (berserkMode ? 0.04 : 0.02);
+      }
+      if (evaUnit01Model) {
+        // Compute exact Y that plants the lowest CombatIdle boot sole flush onto padTop (y = 0.10)
+        let groundedY = evaModelBaseY;
+        if (evaFootLBone && evaFootRBone) {
+          evaUnit01Model.position.y = evaModelBaseY;
+          evaUnit01Model.updateMatrixWorld(true);
+          evaFootLBone.getWorldPosition(tmpFootL); evaUnit01Group.worldToLocal(tmpFootL);
+          evaFootRBone.getWorldPosition(tmpFootR); evaUnit01Group.worldToLocal(tmpFootR);
+          // Slight 0.018 seating margin keeps BOTH boots firmly planted onto the dark armored deck with heavy mecha weight!
+          const curFootY = Math.min(tmpFootL.y, tmpFootR.y);
+          groundedY = evaModelBaseY + (evaFootRestAnkleY - curFootY) - 0.018;
+        }
+        const levitatedY = evaModelBaseY + evaFloatOffset + godHoverBob;
+        evaUnit01Model.position.y = groundedY * (1.0 - godBlend) + levitatedY * godBlend;
+        evaUnit01Model.updateMatrixWorld(true);
       }
 
       // Track Dark-Crimson Spear of Longinus in Unit-01's camera-facing hand (Hand_L):
       // Mortal Combat: couched low-diagonally straight toward Ramiel
-      // Ascended God: majestically elevated skyward-diagonal imperial god-lance hold!
-      evaGodSpearLerp += ((isAscendingGod ? 1.0 : 0.0) - evaGodSpearLerp) * (1 - Math.exp(-3.2 * dt));
+      // Ascended God: smoothly elevates DURING camera glide into majestic imperial god-lance hold!
+      evaGodSpearLerp += ((isAscendingGod ? 1.0 : 0.0) - evaGodSpearLerp) * (1 - Math.exp(-3.4 * dt));
       if (longinusGroup.visible) {
         if (evaSpearHandBone) {
           evaSpearHandBone.getWorldPosition(tmpHandWorld);
@@ -4693,7 +4723,7 @@
         longinusGroup.position.copy(tmpHandWorld).addScaledVector(tmpSpearDir, 0.18 + 0.14 * evaGodSpearLerp);
         longinusGroup.quaternion.setFromUnitVectors(SPEAR_UP, tmpSpearDir).multiply(spearRollQuat);
 
-        // Smoothly deepen/darken the Spear of Longinus tips once Awakening Flash/Halo triggers!
+        // Smoothly deepen/darken the Spear of Longinus tips as Awakening engages!
         const tipDeepOn = isAscendingGod;
         const tipLerp = 1 - Math.exp(-5.0 * dt);
         matLonginusGlow.color.lerp(tipDeepOn ? LONGINUS_TIP_DEEP_COLOR : LONGINUS_TIP_NORM_COLOR, tipLerp);
@@ -4704,13 +4734,12 @@
         longinusTipLight.intensity = tipDeepOn ? (5.5 + 1.5 * Math.sin(elapsed * 7.0)) : 2.2;
       }
 
-      // STAGE 2 of Berserk (right after 1.0s camera lock-on): 0.78s radiant awakening body flash -> fades out!
-      if (berserkMode && berserkPhase === 'flash' && berserkFlashTimer > 0) {
-        berserkFlashTimer = Math.max(0, berserkFlashTimer - dt);
-        const progress = 1.0 - (berserkFlashTimer / BERSERK_FLASH_DUR); // 0 -> 1 over 0.78s
-        const env = progress < 0.18
-          ? (progress / 0.18)
-          : Math.pow(Math.max(0, 1.0 - (progress - 0.18) / 0.82), 1.45);
+      // OVERLAPPED AWAKENING FLASH (t = 0.34s -> 1.02s, synchronized with second half of camera glide -> ZERO dead wait!)
+      if (berserkMode && berserkElapsed >= BERSERK_FLASH_START && berserkElapsed < (BERSERK_FLASH_START + BERSERK_FLASH_DUR)) {
+        const progress = (berserkElapsed - BERSERK_FLASH_START) / BERSERK_FLASH_DUR; // 0 -> 1 over 0.68s
+        const env = progress < 0.22
+          ? (progress / 0.22)
+          : Math.pow(Math.max(0, 1.0 - (progress - 0.22) / 0.78), 1.45);
         evaBodyFlashGroup.position.y = 1.75 + evaFloatOffset;
         evaBodyFlashGroup.visible = env > 0.01;
         const scFlash = 0.55 + progress * 0.90;
@@ -4719,23 +4748,18 @@
         evaBodySprite.scale.set(3.5 * (0.65 + 0.58 * progress), 4.1 * (0.65 + 0.58 * progress), 1);
         evaBodySpriteMat.opacity = 0.92 * env;
         evaBodyFlashLight.intensity = 62.0 * env;
-        if (berserkFlashTimer <= 0) {
-          berserkPhase = 'awakened';
-          evaBodyFlashGroup.visible = false;
-          evaBodyFlashLight.intensity = 0;
-        }
       } else {
         evaBodyFlashGroup.visible = false;
         evaBodyFlashLight.intensity = 0;
       }
 
-      // STAGE 3 of Berserk (after 1.0s camera glide + 0.78s body flash):
-      // Compact higher Angelic Halo + Understated-Luxury Divine Shimmer & Metallic Armor Shift!
-      const isAwakened = berserkMode && berserkPhase === 'awakened';
-      const haloTarget = isAwakened ? 1.0 : 0.0;
-      evaHaloAlpha += (haloTarget - evaHaloAlpha) * (1 - Math.exp(-4.2 * dt));
+      // OVERLAPPED ANGELIC HALO + UNDERSTATED-LUXURY METALLIC SHIMMER:
+      // Metallic armor shift warms up early (t >= 0.25s) while camera glides in; Halo blooms right out of flash tail (t >= 0.86s)!
+      const haloTarget = (berserkMode && berserkElapsed >= BERSERK_HALO_START) ? 1.0 : 0.0;
+      const armorTarget = (berserkMode && berserkElapsed >= 0.22) ? 1.0 : 0.0;
+      evaHaloAlpha += (haloTarget - evaHaloAlpha) * (1 - Math.exp(-5.0 * dt));
       evaDivineUniforms.uTime.value = elapsed;
-      evaDivineUniforms.uBerserk.value += (haloTarget - evaDivineUniforms.uBerserk.value) * (1 - Math.exp(-3.0 * dt));
+      evaDivineUniforms.uBerserk.value += (armorTarget - evaDivineUniforms.uBerserk.value) * (1 - Math.exp(-3.4 * dt));
 
       // Delicate rising champagne-gold & pale-violet divine micro-motes tracking Unit-01's levitating elevation!
       evaDivineMotes.position.y = evaFloatOffset;
