@@ -910,6 +910,129 @@
       box-shadow: 0 0 16px rgba(62, 232, 92, 0.65);
     }
 
+    /* Compact FPS Free-Roam Camera Toggle Pill */
+    .fps-mini {
+      font-family: var(--serif);
+      font-weight: 900;
+      background: rgba(12, 34, 48, 0.92);
+      border: 1px solid rgba(0, 229, 255, 0.68);
+      color: var(--eva-cyan);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.28);
+      transition: all 0.15s ease;
+    }
+    .fps-mini:hover { filter: brightness(1.22); border-color: #7df3ff; }
+    .fps-mini.on {
+      background: rgba(0, 148, 178, 0.34);
+      border-color: #7df3ff;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.62);
+    }
+
+    /* Floating Compact EVA Tactical FPS Free-Roam Pad (Desktop Mouse + Mobile Touch) */
+    #fps-pad {
+      position: fixed;
+      left: 14px;
+      bottom: 242px;
+      z-index: 42;
+      pointer-events: auto;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      background: rgba(8, 12, 20, 0.86);
+      border: 1px solid rgba(0, 229, 255, 0.62);
+      border-left: 3px solid var(--eva-cyan);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.22);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #fps-pad.open { display: flex; }
+    .fps-pad-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--eva-en);
+      font-size: 9.5px;
+      letter-spacing: 1.2px;
+      color: var(--eva-cyan);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+      padding-bottom: 3px;
+    }
+    .fps-pad-close {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .fps-pad-close:hover { color: #fff; }
+    .fps-pad-body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fps-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 30px);
+      grid-template-rows: repeat(3, 28px);
+      gap: 3px;
+    }
+    .fps-vert {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .fps-btn {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: 11px;
+      background: rgba(14, 24, 38, 0.92);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      color: #dffaff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      min-width: 30px;
+      height: 28px;
+      touch-action: none;
+      transition: background 0.1s ease, border-color 0.1s ease;
+    }
+    .fps-btn.wide {
+      padding: 0 7px;
+      font-size: 10px;
+      min-width: 46px;
+    }
+    .fps-btn.reset {
+      border-color: rgba(255, 148, 16, 0.65);
+      color: var(--eva-gold);
+    }
+    .fps-btn:hover, .fps-btn.held {
+      background: rgba(0, 229, 255, 0.32);
+      border-color: #7df3ff;
+      color: #fff;
+    }
+    .fps-btn.reset:hover, .fps-btn.reset:active {
+      background: rgba(255, 148, 16, 0.28);
+      border-color: var(--eva-gold);
+    }
+    .fps-hint-line {
+      font-family: var(--serif);
+      font-size: 9.5px;
+      color: #94a3b8;
+      letter-spacing: 0.2px;
+      text-align: center;
+    }
+
     .eva-shout {
       font-family: var(--serif);
       font-weight: 900;
@@ -1259,6 +1382,18 @@
       }
       .act-tab { font-weight: 700; font-size: 9.5px; padding: 1px 4px; background: rgba(12, 16, 26, 0.25); }
       .berserk-mini { font-weight: 900; font-size: 9.5px; padding: 1px 5px; background: rgba(52, 16, 92, 0.35); }
+      .fps-mini { font-weight: 900; font-size: 9.5px; padding: 1px 5px; background: rgba(12, 34, 48, 0.38); }
+      #fps-pad {
+        left: 8px;
+        bottom: 182px;
+        padding: 6px 7px;
+        background: rgba(8, 12, 20, 0.68);
+        opacity: 0.90;
+      }
+      .fps-dpad { grid-template-columns: repeat(3, 32px); grid-template-rows: repeat(3, 30px); }
+      .fps-btn { min-width: 32px; height: 30px; font-size: 12px; }
+      .fps-btn.wide { min-width: 44px; font-size: 10px; }
+      .fps-hint-line { display: none; }
 
       .action-box {
         grid-column: 2;
@@ -1435,7 +1570,7 @@
 
           <div class="magi-title">
             <span id="magi-hdr">MAGI // COMPROMISED</span>
-            <span class="magi-hint">拖曳/滾輪</span>
+            <span class="magi-hint">拖曳/滾輪/WASD</span>
           </div>
 
           <div class="magi-wave-wrap">
@@ -1487,6 +1622,7 @@
                 <button class="act-tab" onclick="jumpToAct(3)">04 召集令</button>
               </div>
               <button id="btn-berserk" class="berserk-mini" onclick="toggleBerserk()">⚡ 初號機暴走（全防壁展開）</button>
+              <button id="btn-fps-pad" class="fps-mini" onclick="toggleFpsPad()" title="開啟 3D 空間自由移動控制（WASD / QE / 右鍵平移）">🎮 自由移動</button>
             </div>
           </div>
           <div class="story-sub" id="story-sub">警訊 01｜2026 攻守徹底失衡：核心防得再好，邊陲也能開門</div>
@@ -1525,6 +1661,34 @@
       </div>
       <div class="hazard-bar reverse"></div>
     </div>
+  </div>
+
+  <!-- Compact Toggleable EVA FPS Free-Roam Camera Pad (Desktop Mouse + Mobile Touch) -->
+  <div id="fps-pad" aria-label="3D 空間自由移動控制">
+    <div class="fps-pad-head">
+      <span>FPS FREE-CAM // 3D 移動</span>
+      <button class="fps-pad-close" onclick="toggleFpsPad()" title="關閉控制面板">✕</button>
+    </div>
+    <div class="fps-pad-body">
+      <div class="fps-dpad">
+        <div></div>
+        <button class="fps-btn" data-fps="fwd" title="前進 (W / ↑)">▲</button>
+        <div></div>
+        <button class="fps-btn" data-fps="left" title="左移 (A / ←)">◄</button>
+        <button class="fps-btn reset" onclick="resetFpsCamera()" title="重置視角 (R)">↺</button>
+        <button class="fps-btn" data-fps="right" title="右移 (D / →)">►</button>
+        <div></div>
+        <button class="fps-btn" data-fps="back" title="後退 (S / ↓)">▼</button>
+        <div></div>
+      </div>
+      <div class="fps-vert">
+        <button class="fps-btn wide" data-fps="up" title="上升 (E / Space)">↑ 上升</button>
+        <button class="fps-btn wide" data-fps="down" title="下降 (Q / Shift)">↓ 下降</button>
+        <button class="fps-btn wide" data-fps="zin" title="拉近">＋ 拉近</button>
+        <button class="fps-btn wide" data-fps="zout" title="拉遠">－ 拉遠</button>
+      </div>
+    </div>
+    <div class="fps-hint-line">WASD移動・QE升降・右鍵平移・R重置</div>
   </div>
 
   <!-- ==================== 4. FULL SYLLABUS MODAL ==================== -->
@@ -2400,20 +2564,19 @@
         [-8.6, -1.8, 1.6, 1.5, 4.4, 5, 'box'],
         [ 8.6, -1.6, 1.6, 1.6, 4.8, 3, 'box'],
         [-7.8,  1.4, 1.5, 1.5, 3.6, 4, 'box'],
-        [ 7.9,  1.6, 1.6, 1.5, 3.9, 5, 'box'],
+        [ 7.9,  1.6, 1.6, 1.5, 2.1, 5, 'box'],
         // Low-rise Shibuya / Ginza urban street canyon filler buildings (creates true city scale!)
         [-6.2, -3.6, 1.2, 1.1, 2.2, 3, 'box'],
         [-5.2, -5.0, 1.1, 1.1, 2.5, 4, 'box'],
         [-1.8, -7.2, 1.2, 1.1, 2.6, 5, 'box'],
         [ 1.7, -7.2, 1.2, 1.1, 2.4, 3, 'box'],
         [ 5.4, -4.4, 1.2, 1.1, 2.3, 4, 'box'],
-        [ 6.6, -2.8, 1.3, 1.2, 2.8, 3, 'box'],
+        [ 6.6, -2.8, 1.3, 1.2, 1.9, 3, 'box'],
         [-6.8, -0.4, 1.2, 1.2, 2.1, 4, 'box'],
-        [ 6.8, -0.2, 1.2, 1.1, 2.2, 5, 'box'],
+        [ 6.8, -0.2, 1.2, 1.1, 1.6, 5, 'box'],
         [-6.4,  2.8, 1.3, 1.2, 2.4, 3, 'box'],
-        [ 7.5,  3.9, 1.3, 1.2, 2.5, 4, 'box'],
-        [-9.8,  3.6, 1.8, 1.6, 4.5, 5, 'setback'],
-        [ 9.9,  3.9, 1.8, 1.7, 4.8, 0, 'box'],
+        [-9.8,  3.6, 1.8, 1.6, 3.4, 5, 'setback'],
+        [ 9.9,  3.9, 1.8, 1.7, 2.4, 0, 'box'],
         // Deep Tokyo Horizon High-Rise Wall (360-degree panorama when user orbits!)
         [-14.6, -11.5, 2.3, 2.0, 10.6, 0, 'setback'],
         [-10.6, -14.2, 2.2, 1.9, 11.2, 1, 'blade'],
@@ -2423,13 +2586,11 @@
         [11.2, -13.2, 2.3, 2.0, 9.8, 2, 'setback'],
         [14.8, -9.2, 2.1, 2.0, 8.8, 0, 'box'],
         [-15.0, -7.2, 2.0, 2.0, 8.4, 3, 'setback'],
-        // Rear/Side flank towers (visible when dragging camera 180 deg around!)
-        [-11.8,  7.2, 2.0, 1.9, 6.4, 5, 'setback'],
-        [ -7.4, 10.4, 1.9, 1.8, 5.2, 1, 'box'],
-        [ -2.4, 12.2, 2.0, 1.8, 4.4, 4, 'box'],
-        [  3.2, 12.0, 1.9, 1.8, 4.8, 3, 'setback'],
-        [ 10.6, 13.4, 2.0, 1.9, 5.8, 0, 'chamfer'],
-        [ 13.8,  8.6, 2.1, 1.9, 6.8, 5, 'setback'],
+        // Rear/Side flank towers (foreground view corridors cleared & lowered for unobstructed camera orbits!)
+        [-11.8,  7.2, 2.0, 1.9, 5.2, 5, 'setback'],
+        [ -7.4, 10.4, 1.9, 1.8, 2.8, 1, 'box'],
+        [ 10.6, 13.4, 2.0, 1.9, 3.0, 0, 'chamfer'],
+        [ 13.8,  8.6, 2.1, 1.9, 5.4, 5, 'setback'],
         // Extra low-rise dense urban infill blocks
         [-10.4, -0.2, 1.5, 1.4, 2.8, 4, 'box'],
         [ 10.8, -2.4, 1.5, 1.4, 3.0, 3, 'box'],
@@ -2651,7 +2812,7 @@
     };
 
     // Subtle rising champagne-gold & pale-violet divine micro-motes emanating around Unit-01 in Berserk Mode
-    const DIVINE_MOTE_N = 28;
+    const DIVINE_MOTE_N = 40;
     const divineMoteGeo = new THREE.BufferGeometry();
     const divineMotePos = new Float32Array(DIVINE_MOTE_N * 3);
     const divineMoteCol = new Float32Array(DIVINE_MOTE_N * 3);
@@ -2664,20 +2825,20 @@
     ];
     for (let i = 0; i < DIVINE_MOTE_N; i++) {
       const ang = (i / DIVINE_MOTE_N) * Math.PI * 2 + Math.random() * 0.5;
-      const rad = 0.38 + Math.random() * 0.68;
-      const y = 0.35 + Math.random() * 2.75;
+      const rad = 0.36 + Math.random() * 0.72;
+      const y = 0.35 + Math.random() * 2.95;
       divineMotePos[i * 3]     = Math.cos(ang) * rad;
       divineMotePos[i * 3 + 1] = y;
       divineMotePos[i * 3 + 2] = Math.sin(ang) * rad;
       const mc = motePalette[i % motePalette.length];
       divineMoteCol[i * 3] = mc.r; divineMoteCol[i * 3 + 1] = mc.g; divineMoteCol[i * 3 + 2] = mc.b;
-      divineMoteMeta.push({ ang, rad, speed: 0.32 + Math.random() * 0.38, drift: 0.35 + Math.random() * 0.55 });
+      divineMoteMeta.push({ ang, rad, speed: 0.34 + Math.random() * 0.40, drift: 0.35 + Math.random() * 0.55 });
     }
     divineMoteGeo.setAttribute('position', new THREE.BufferAttribute(divineMotePos, 3));
     divineMoteGeo.setAttribute('color', new THREE.BufferAttribute(divineMoteCol, 3));
     const divineMoteMat = new THREE.PointsMaterial({
-      size: 0.085, vertexColors: true, transparent: true, opacity: 0.0,
-      map: makeGlowSpriteTex('rgba(255,252,240,1)', 'rgba(220,195,255,0.45)'),
+      size: 0.095, vertexColors: true, transparent: true, opacity: 0.0,
+      map: makeGlowSpriteTex('rgba(255,252,240,1)', 'rgba(220,195,255,0.48)'),
       blending: THREE.AdditiveBlending, depthWrite: false
     });
     const evaDivineMotes = new THREE.Points(divineMoteGeo, divineMoteMat);
@@ -2693,8 +2854,8 @@
       color: 0xfff5d4, transparent: true, opacity: 0.0,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
     });
-    const evaBodyShell = new THREE.Mesh(new THREE.SphereGeometry(1.12, 20, 16), evaBodyShellMat);
-    evaBodyShell.scale.set(0.86, 1.58, 0.86);
+    const evaBodyShell = new THREE.Mesh(new THREE.SphereGeometry(1.06, 20, 16), evaBodyShellMat);
+    evaBodyShell.scale.set(0.84, 1.54, 0.84);
     evaBodyFlashGroup.add(evaBodyShell);
 
     const evaBodySpriteMat = new THREE.SpriteMaterial({
@@ -2702,7 +2863,7 @@
       blending: THREE.AdditiveBlending, depthWrite: false
     });
     const evaBodySprite = new THREE.Sprite(evaBodySpriteMat);
-    evaBodySprite.scale.set(4.6, 5.2, 1);
+    evaBodySprite.scale.set(3.6, 4.2, 1);
     evaBodyFlashGroup.add(evaBodySprite);
 
     const evaBodyFlashLight = new THREE.PointLight(0xfff0c4, 0.0, 18, 1.4);
@@ -2849,6 +3010,9 @@
 
     let evaHaloAlpha = 0.0;
     let evaUnit01Model = null;
+    let evaModelBaseY = 0.0;      // Grounded mortal feet Y on launch pad
+    let evaFloatOffset = 0.0;     // 0.0 = grounded human, ~1.12 = levitating awakened God!
+    let evaGodSpearLerp = 0.0;    // 0.0 = low combat thrust, 1.0 = imperial elevated god-lance hold!
     let evaMixer = null;
     let evaIdleAction = null;
     let evaBerserkAction = null;
@@ -2861,11 +3025,26 @@
     // Roll so the iconic twin-pronged fork flares flat and fully visible toward the viewer!
     const spearRollQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.18);
 
+    // Pre-compile all Awakening FX & PBR shaders ahead of time so ZERO frame-hitch occurs after cutscene glide!
+    function prewarmBerserkShaders() {
+      if (typeof renderer.compile !== 'function') return;
+      const prevFlash = evaBodyFlashGroup.visible;
+      const prevHalo  = evaHaloGroup.visible;
+      const prevMotes = evaDivineMotes.visible;
+      evaBodyFlashGroup.visible = true;
+      evaHaloGroup.visible = true;
+      evaDivineMotes.visible = true;
+      try { renderer.compile(scene, camera); } catch (_) {}
+      evaBodyFlashGroup.visible = prevFlash;
+      evaHaloGroup.visible = prevHalo;
+      evaDivineMotes.visible = prevMotes;
+    }
+
     if (typeof THREE.GLTFLoader === 'function') {
       const gltfLoader = new THREE.GLTFLoader();
       const glbBase = location.pathname.includes('/web/') ? '../assets/' : 'assets/';
       gltfLoader.load(
-        glbBase + 'eva-unit01.glb?v=4',
+        glbBase + 'eva-unit01.glb?v=5',
         (gltf) => {
           const mdl = gltf.scene;
           // Auto-normalize ANY Evangelion Unit-01 GLB to exact hero scale & ground feet on launch pad!
@@ -2877,7 +3056,8 @@
           const targetHeight = 3.38;
           const sc = targetHeight / Math.max(0.001, size.y);
           mdl.scale.setScalar(sc);
-          mdl.position.set(-center.x * sc, 0.10 - box.min.y * sc, -center.z * sc);
+          evaModelBaseY = 0.10 - box.min.y * sc;
+          mdl.position.set(-center.x * sc, evaModelBaseY, -center.z * sc);
           mdl.traverse((child) => {
             if (child.isMesh) {
               child.castShadow = true;
@@ -2886,7 +3066,7 @@
               if (child.material && child.material.envMapIntensity !== undefined) {
                 child.material.envMapIntensity = 1.65;
               }
-              // Inject Understated-Luxury Berserk Armor Shader (Champagne/Bronze lines + Blue-Violet/Iridescent plates + Divine Shimmer!)
+              // Inject Understated-Luxury Berserk Armor Shader (Champagne/Bronze metallic lines + Blue-Violet/Rainbow plates + Divine Shimmer!)
               if (child.material && !child.material.userData._evaDivinePatched) {
                 child.material.userData._evaDivinePatched = true;
                 child.material.onBeforeCompile = (shader) => {
@@ -2913,35 +3093,37 @@
                         vec3 evaV = normalize(vViewPosition);
                         vec3 evaN = normalize(normal);
                         float evaNdotV = clamp(abs(dot(evaN, evaV)), 0.0, 1.0);
-                        float evaFres = pow(1.0 - evaNdotV, 2.35);
+                        float evaFres = pow(1.0 - evaNdotV, 1.85);
 
-                        // Selective Champagne-Gold & Antique-Bronze metallic trim lines (subtle luxury!)
-                        float greenAccent = smoothstep(0.06, 0.24, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
-                        float seamLine = smoothstep(0.84, 0.96, abs(sin(vEvaLocalPos.y * 42.0 + vEvaLocalPos.x * 16.0))) * smoothstep(0.18, 0.65, evaFres);
-                        float trimMask = clamp(greenAccent * 0.68 + seamLine * 0.45, 0.0, 1.0) * uBerserk;
-                        vec3 champagne = vec3(0.89, 0.77, 0.56);
-                        vec3 bronze    = vec3(0.68, 0.46, 0.26);
-                        vec3 luxMetal  = mix(bronze, champagne, 0.5 + 0.5 * sin(vEvaLocalPos.y * 14.0 + uTime * 0.9));
+                        // Clearly visible yet refined Champagne-Gold & Antique-Bronze metallic trim lines!
+                        float greenAccent = smoothstep(0.03, 0.18, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
+                        float seamLine = smoothstep(0.76, 0.92, abs(sin(vEvaLocalPos.y * 36.0 + vEvaLocalPos.x * 14.0))) * (0.35 + 0.65 * evaFres);
+                        float trimMask = clamp(greenAccent * 0.92 + seamLine * 0.62, 0.0, 1.0) * uBerserk;
+                        vec3 champagne = vec3(0.96, 0.85, 0.66);
+                        vec3 bronze    = vec3(0.82, 0.56, 0.30);
+                        vec3 luxMetal  = mix(bronze, champagne, 0.5 + 0.5 * sin(vEvaLocalPos.y * 12.0 + uTime * 1.1));
 
-                        // Selective Blue-Violet & Pearlescent Rainbow iridescent armor plates (~22% of curved purple armor)
-                        float purpleZone = smoothstep(0.04, 0.20, diffuseColor.b - diffuseColor.g) * (1.0 - greenAccent);
-                        float platePatch = smoothstep(0.42, 0.82, sin(vEvaLocalPos.y * 9.5 + vEvaLocalPos.x * 7.0) * 0.5 + 0.5);
-                        float iriMask = purpleZone * platePatch * smoothstep(0.12, 0.72, evaFres) * uBerserk;
-                        float iriPhase = evaNdotV * 1.45 + vEvaLocalPos.y * 2.2 + uTime * 0.28;
+                        // Clearly visible Blue-Violet & Pearlescent Rainbow iridescent armor plates (~38% of purple plates)
+                        float purpleZone = smoothstep(0.02, 0.16, diffuseColor.b - diffuseColor.g) * (1.0 - greenAccent * 0.85);
+                        float platePatch = smoothstep(0.28, 0.72, sin(vEvaLocalPos.y * 8.5 + vEvaLocalPos.x * 6.5) * 0.5 + 0.5);
+                        float iriMask = purpleZone * platePatch * (0.38 + 0.62 * evaFres) * uBerserk;
+                        float iriPhase = evaNdotV * 1.65 + vEvaLocalPos.y * 2.4 + uTime * 0.34;
                         vec3 rainbow = 0.5 + 0.5 * cos(6.28318 * (iriPhase + vec3(0.00, 0.33, 0.67)));
-                        vec3 blueViolet = vec3(0.24, 0.29, 0.90);
-                        vec3 iriColor = mix(blueViolet, rainbow, 0.46);
+                        vec3 blueViolet = vec3(0.26, 0.32, 0.98);
+                        vec3 iriColor = mix(blueViolet, rainbow, 0.58);
 
-                        diffuseColor.rgb = mix(diffuseColor.rgb, luxMetal, trimMask * 0.58);
-                        diffuseColor.rgb = mix(diffuseColor.rgb, iriColor, iriMask * 0.52);
-                        metalnessFactor  = mix(metalnessFactor, 0.92, clamp(trimMask * 0.75 + iriMask * 0.60, 0.0, 1.0));
-                        roughnessFactor  = mix(roughnessFactor, 0.20, clamp(trimMask * 0.70 + iriMask * 0.55, 0.0, 1.0));
+                        // Sweet-spot metallic reflectance (0.68 keeps champagne/bronze & iridescence luminous against dark night sky!)
+                        diffuseColor.rgb = mix(diffuseColor.rgb, luxMetal, trimMask * 0.84);
+                        diffuseColor.rgb = mix(diffuseColor.rgb, iriColor, iriMask * 0.78);
+                        metalnessFactor  = mix(metalnessFactor, 0.68, clamp(trimMask * 0.82 + iriMask * 0.68, 0.0, 1.0));
+                        roughnessFactor  = mix(roughnessFactor, 0.22, clamp(trimMask * 0.78 + iriMask * 0.65, 0.0, 1.0));
 
-                        // Restrained Divine Shimmer (神聖微光) emanating directly from transformed lines & iridescent contours!
-                        float breathPulse = 0.78 + 0.22 * sin(uTime * 2.6 + vEvaLocalPos.y * 5.0);
+                        // Understated-Luxury Divine Shimmer (神聖微光) breathing cleanly from transformed lines & iridescent armor!
+                        float breathPulse = 0.82 + 0.18 * sin(uTime * 2.8 + vEvaLocalPos.y * 4.8);
                         vec3 divineGlow =
-                          mix(vec3(0.96, 0.85, 0.62), iriColor, 0.55) * (iriMask * 0.42 + trimMask * 0.30) * breathPulse +
-                          vec3(0.95, 0.91, 0.83) * pow(1.0 - evaNdotV, 3.6) * 0.16 * uBerserk * breathPulse;
+                          luxMetal * (trimMask * 0.56) * breathPulse +
+                          iriColor * (iriMask * 0.76) * breathPulse +
+                          vec3(0.98, 0.93, 0.84) * pow(1.0 - evaNdotV, 2.75) * 0.34 * uBerserk * breathPulse;
                         totalEmissiveRadiance += divineGlow;
                       }`
                     );
@@ -2973,6 +3155,7 @@
             }
           }
           renderer.shadowMap.needsUpdate = true;
+          prewarmBerserkShaders();
         },
         undefined,
         (err) => { console.warn('Unit-01 GLB load warning:', err); }
@@ -3228,29 +3411,113 @@
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     scene.add(dustPoints);
 
-    // Bake static shadows ONCE now!
+    // Bake static shadows & pre-warm Awakening shaders ONCE at boot for zero cutscene stutter!
     renderer.shadowMap.needsUpdate = true;
+    prewarmBerserkShaders();
 
     // =====================================================================
-    // 5. ZERO-LAG 60FPS MOUSE / TOUCH DRAG & GLOBAL WHEEL ORBIT CONTROLS
+    // 5. ZERO-LAG 60FPS FPS FREE-ROAM + MOUSE/TOUCH ORBIT, PAN & ZOOM CONTROLS
+    //    Left-Drag: Look/Orbit | Right/Middle/Shift-Drag: 3D Pan/Strafe
+    //    WASD / Arrows: Move Forward/Back/Left/Right | QE / Space-Shift: Up/Down
+    //    Wheel / Pinch: Zoom | On-screen 🎮 自由移動 Pad for Mobile & Mouse!
     // =====================================================================
-    let dragging = false, prevX = 0, prevY = 0, downX = 0, downY = 0;
+    let dragging = false, panMode = false, prevX = 0, prevY = 0, downX = 0, downY = 0;
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
+    const fpsKeys = Object.create(null);
+    const fpsPadHeld = Object.create(null);
+    const tmpCamFwd = new THREE.Vector3();
+    const tmpCamRight = new THREE.Vector3();
+    const tmpCamUp = new THREE.Vector3();
+    const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
     function isOverInteractiveUI(target) {
       if (!target || !target.closest) return false;
-      return Boolean(target.closest('.magi-box, .story-box, .action-box, .title-cluster, #syllabus-modal, #boot-splash'));
+      return Boolean(target.closest('.magi-box, .story-box, .action-box, .title-cluster, #fps-pad, #syllabus-modal, #boot-splash'));
     }
+
+    function clampCamTarget() {
+      camState.tx  = Math.max(-22.0, Math.min(22.0, camState.tx));
+      camState.ttx = Math.max(-22.0, Math.min(22.0, camState.ttx));
+      camState.tz  = Math.max(-22.0, Math.min(22.0, camState.tz));
+      camState.ttz = Math.max(-22.0, Math.min(22.0, camState.ttz));
+      camState.ty  = Math.max(-0.85, Math.min(16.0, camState.ty));
+      camState.tty = Math.max(-0.85, Math.min(16.0, camState.tty));
+    }
+
+    function toggleFpsPad() {
+      const pad = document.getElementById('fps-pad');
+      const btn = document.getElementById('btn-fps-pad');
+      if (!pad || !btn) return;
+      const open = !pad.classList.contains('open');
+      pad.classList.toggle('open', open);
+      btn.classList.toggle('on', open);
+    }
+
+    function resetFpsCamera() {
+      Object.keys(fpsKeys).forEach(k => { fpsKeys[k] = false; });
+      Object.keys(fpsPadHeld).forEach(k => { fpsPadHeld[k] = false; });
+      manualIdleTimer = 0;
+      if (berserkPhase === 'camera') berserkPhase = 'awakened';
+      applyAct(currentAct);
+    }
+
+    // Bind press-and-hold FPS virtual pad buttons (touch + mouse)
+    document.querySelectorAll('#fps-pad .fps-btn[data-fps]').forEach((btn) => {
+      const dir = btn.getAttribute('data-fps');
+      const startHold = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (berserkPhase === 'camera') berserkPhase = 'flash';
+        fpsPadHeld[dir] = true;
+        btn.classList.add('held');
+        manualIdleTimer = 14.0;
+      };
+      const endHold = () => {
+        fpsPadHeld[dir] = false;
+        btn.classList.remove('held');
+      };
+      btn.addEventListener('pointerdown', startHold);
+      btn.addEventListener('pointerup', endHold);
+      btn.addEventListener('pointerleave', endHold);
+      btn.addEventListener('pointercancel', endHold);
+    });
+
+    // Keyboard FPS spatial movement (WASD / Arrows / Q-E / Space-Shift / R reset)
+    window.addEventListener('keydown', (e) => {
+      if (!launched) return;
+      if (document.getElementById('syllabus-modal').classList.contains('open')) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const code = e.code || '';
+      if (code === 'KeyR') { resetFpsCamera(); return; }
+      if (/^(KeyW|KeyA|KeyS|KeyD|KeyQ|KeyE|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight)$/.test(code)) {
+        if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
+        fpsKeys[code] = true;
+        if (berserkPhase === 'camera') berserkPhase = 'flash';
+        manualIdleTimer = 14.0;
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code) fpsKeys[e.code] = false;
+    });
+    window.addEventListener('blur', () => {
+      Object.keys(fpsKeys).forEach(k => { fpsKeys[k] = false; });
+      Object.keys(fpsPadHeld).forEach(k => { fpsPadHeld[k] = false; });
+    });
+
+    // Prevent browser context menu on 3D canvas so Right-Click Drag works as smooth 3D spatial pan!
+    container.addEventListener('contextmenu', (e) => { e.preventDefault(); });
 
     window.addEventListener('pointerdown', (e) => {
       if (!launched || isOverInteractiveUI(e.target)) return;
       dragging = true;
-      // Allow manual orbit immediately if user drags after or during a cutscene
+      panMode = (e.button === 2 || e.button === 1 || e.shiftKey);
+      // Allow manual orbit/pan immediately if user interacts during a cutscene
       if (berserkPhase === 'camera') berserkPhase = 'flash';
       prevX = downX = e.clientX;
       prevY = downY = e.clientY;
-      manualIdleTimer = 10.0;
+      manualIdleTimer = 14.0;
     });
 
     window.addEventListener('pointermove', (e) => {
@@ -3258,20 +3525,39 @@
       const dx = e.clientX - prevX;
       const dy = e.clientY - prevY;
       prevX = e.clientX; prevY = e.clientY;
-      // Apply directly to BOTH current & target angle -> instant zero-sluggishness response!
-      const dTheta = -dx * 0.0085;
-      const dPhi = -dy * 0.007;
-      camState.targetTheta += dTheta;
-      camState.theta += dTheta * 0.85;
-      camState.targetPhi = Math.max(0.28, Math.min(1.48, camState.targetPhi + dPhi));
-      camState.phi = Math.max(0.28, Math.min(1.48, camState.phi + dPhi * 0.85));
-      manualIdleTimer = 10.0;
+      if (panMode) {
+        // 3D Spatial Pan / Strafe along camera's right & up vectors
+        camera.getWorldDirection(tmpCamFwd);
+        tmpCamRight.crossVectors(tmpCamFwd, WORLD_UP).normalize();
+        tmpCamUp.crossVectors(tmpCamRight, tmpCamFwd).normalize();
+        const panScale = Math.max(0.004, camState.dist * 0.00145);
+        const mx = -dx * panScale;
+        const my =  dy * panScale;
+        camState.tx  += tmpCamRight.x * mx + tmpCamUp.x * my;
+        camState.ty  += tmpCamRight.y * mx + tmpCamUp.y * my;
+        camState.tz  += tmpCamRight.z * mx + tmpCamUp.z * my;
+        camState.ttx = camState.tx;
+        camState.tty = camState.ty;
+        camState.ttz = camState.tz;
+        clampCamTarget();
+      } else {
+        // Apply directly to BOTH current & target angle -> instant zero-sluggishness look/orbit response!
+        const dTheta = -dx * 0.0085;
+        const dPhi = -dy * 0.007;
+        camState.targetTheta += dTheta;
+        camState.theta += dTheta * 0.85;
+        camState.targetPhi = Math.max(0.22, Math.min(1.52, camState.targetPhi + dPhi));
+        camState.phi = Math.max(0.22, Math.min(1.52, camState.phi + dPhi * 0.85));
+      }
+      manualIdleTimer = 14.0;
     });
 
     window.addEventListener('pointerup', (e) => {
       if (!dragging) return;
+      const wasPan = panMode;
       dragging = false;
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) <= 6) {
+      panMode = false;
+      if (!wasPan && Math.hypot(e.clientX - downX, e.clientY - downY) <= 6) {
         pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(pointerNdc, camera);
@@ -3289,7 +3575,7 @@
       }
     });
 
-    window.addEventListener('pointercancel', () => { dragging = false; });
+    window.addEventListener('pointercancel', () => { dragging = false; panMode = false; });
 
     // Two-finger pinch-to-zoom on touch phones & tablets!
     let pinchDist = null;
@@ -3300,7 +3586,7 @@
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
         );
-        manualIdleTimer = 10.0;
+        manualIdleTimer = 14.0;
       }
     }, { passive: true });
     container.addEventListener('touchmove', (e) => {
@@ -3312,9 +3598,9 @@
         );
         const delta = (pinchDist - cur) * 0.032;
         pinchDist = cur;
-        camState.targetDist = Math.max(4.5, Math.min(30.0, camState.targetDist + delta));
+        camState.targetDist = Math.max(2.0, Math.min(32.0, camState.targetDist + delta));
         camState.dist += (camState.targetDist - camState.dist) * 0.65;
-        manualIdleTimer = 10.0;
+        manualIdleTimer = 14.0;
       }
     }, { passive: false });
     container.addEventListener('touchend', () => { pinchDist = null; });
@@ -3326,9 +3612,9 @@
       e.preventDefault();
       const raw = e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY;
       const step = Math.sign(raw) * Math.min(Math.abs(raw), 140) * 0.016;
-      camState.targetDist = Math.max(4.0, Math.min(30.0, camState.targetDist + step));
+      camState.targetDist = Math.max(1.8, Math.min(32.0, camState.targetDist + step));
       camState.dist += (camState.targetDist - camState.dist) * 0.55;
-      manualIdleTimer = 10.0;
+      manualIdleTimer = 14.0;
     }, { passive: false });
 
     // =====================================================================
@@ -3383,14 +3669,14 @@
 
     function getUnit01HeroShot() {
       const isPortrait = window.innerWidth < window.innerHeight;
-      // Unobstructed front-3/4 hero close-up in open GeoFront airspace for BOTH Desktop & Mobile!
-      // Mobile ty=1.02 & dist=7.25 frames Unit-01 + Halo right in the sweet spot below the title bar & above bottom HUD!
+      // Pulled-back unobstructed front-3/4 hero shot framing Unit-01's ENTIRE levitating ascension
+      // (clear floating gap above launch pad + full armor + raised Spear of Longinus + Angelic Halo)!
       return {
-        theta: -1.32,
-        phi:   isPortrait ? 1.29 : 1.32,
-        dist:  isPortrait ? 7.25 : 5.45,
+        theta: -1.30,
+        phi:   isPortrait ? 1.28 : 1.30,
+        dist:  isPortrait ? 9.45 : 7.45,
         tx:    5.05,
-        ty:    isPortrait ? 1.02 : 0.62,
+        ty:    isPortrait ? 1.38 : 1.08,
         tz:    3.02
       };
     }
@@ -3438,9 +3724,9 @@
 
         alertLight.color.setHex(0x8b3cf0);
         unit01Light.intensity = 4.2;
-        evaHeroLight.color.setHex(0xffe8c4); // Warm champagne-gold key glow highlighting luxury metallic shift!
-        evaHeroLight.intensity = 34;
-        evaGreenRim.intensity = 24;
+        evaHeroLight.color.setHex(0xffe9c8); // Warm champagne-gold key glow highlighting luxury metallic shift!
+        evaHeroLight.intensity = 40;
+        evaGreenRim.intensity = 26;
         atRings.forEach(r => r.material.emissive.setHex(0x28ff4c));
         dustMat.color.setHex(0x3ee85c);
         document.getElementById('pill-c2').textContent = '★ 初號機暴走！A.T. 絕對領域全展開！';
@@ -4248,6 +4534,36 @@
         }
       }
 
+      // Smooth FPS Spatial Free-Roam Movement (WASD / Arrows / QE / Space-Shift / On-screen Pad!)
+      if (launched && berserkPhase !== 'camera') {
+        const moveFwd = ((fpsKeys.KeyW || fpsKeys.ArrowUp || fpsPadHeld.fwd) ? 1 : 0)
+                      - ((fpsKeys.KeyS || fpsKeys.ArrowDown || fpsPadHeld.back) ? 1 : 0);
+        const moveRight = ((fpsKeys.KeyD || fpsKeys.ArrowRight || fpsPadHeld.right) ? 1 : 0)
+                        - ((fpsKeys.KeyA || fpsKeys.ArrowLeft || fpsPadHeld.left) ? 1 : 0);
+        const moveUp = ((fpsKeys.KeyE || fpsKeys.Space || fpsPadHeld.up) ? 1 : 0)
+                     - ((fpsKeys.KeyQ || fpsKeys.ShiftLeft || fpsKeys.ShiftRight || fpsPadHeld.down) ? 1 : 0);
+        const moveZoom = ((fpsPadHeld.zout ? 1 : 0) - (fpsPadHeld.zin ? 1 : 0));
+
+        if (moveFwd !== 0 || moveRight !== 0 || moveUp !== 0 || moveZoom !== 0) {
+          manualIdleTimer = 14.0;
+          const speed = 7.6 * dt;
+          // Horizontal forward vector from current camera facing direction (true FPS movement!)
+          tmpCamFwd.set(-Math.sin(camState.theta), 0, -Math.cos(camState.theta)).normalize();
+          tmpCamRight.set(Math.cos(camState.theta), 0, -Math.sin(camState.theta)).normalize();
+          const dx = (tmpCamFwd.x * moveFwd + tmpCamRight.x * moveRight) * speed;
+          const dz = (tmpCamFwd.z * moveFwd + tmpCamRight.z * moveRight) * speed;
+          const dy = moveUp * (speed * 0.82);
+          camState.tx  += dx; camState.ttx = camState.tx;
+          camState.ty  += dy; camState.tty = camState.ty;
+          camState.tz  += dz; camState.ttz = camState.tz;
+          clampCamTarget();
+          if (moveZoom !== 0) {
+            camState.targetDist = Math.max(1.8, Math.min(32.0, camState.targetDist + moveZoom * 8.5 * dt));
+            camState.dist += (camState.targetDist - camState.dist) * 0.65;
+          }
+        }
+      }
+
       // Ultra-responsive interpolation when user drags/zooms (18x), silky cinema glide during auto-tour (4.2x)
       if (berserkPhase !== 'camera') {
         const camSpeed = (dragging || manualIdleTimer > 6.5) ? 18.0 : 4.2;
@@ -4339,30 +4655,46 @@
       scanRing.position.y = -0.25 + Math.sin(elapsed * 2.6) * 0.72;
       scanRing.rotation.z = elapsed * 1.4;
 
-      // Animate Live Skeletal Evangelion Unit-01 GLB (THREE.AnimationMixer!) + Awakened Angelic Halo!
+      // Animate Live Skeletal Evangelion Unit-01 GLB (THREE.AnimationMixer!)
+      // Mortal Human (feet planted on launch pad) -> Ascended God (feet levitating +1.12 above pad!)
+      const isAscendingGod = berserkMode && (berserkPhase === 'flash' || berserkPhase === 'awakened');
+      const floatTarget = isAscendingGod ? 1.12 : 0.0;
+      evaFloatOffset += (floatTarget - evaFloatOffset) * (1 - Math.exp(-2.8 * dt));
+      const godHoverBob = (evaFloatOffset > 0.04) ? (Math.sin(elapsed * 2.15) * 0.095 * Math.min(1.0, evaFloatOffset)) : 0.0;
+
+      if (evaUnit01Model) {
+        evaUnit01Model.position.y = evaModelBaseY + evaFloatOffset + godHoverBob;
+      }
       if (evaMixer) {
         evaMixer.update(dt);
       } else if (evaUnit01Model) {
         const breathFreq = berserkMode ? 4.4 : 2.1;
-        evaUnit01Group.position.y = -1.40 + Math.sin(elapsed * breathFreq) * (berserkMode ? 0.045 : 0.02);
+        evaUnit01Model.position.y += Math.sin(elapsed * breathFreq) * (berserkMode ? 0.04 : 0.02);
       }
 
-      // Track Dark-Crimson Spear of Longinus in Unit-01's camera-facing hand (Hand_L),
-      // aiming straight at the colossal 3.5x Ramiel; spearhead tips deepen/darken on Berserk!
+      // Track Dark-Crimson Spear of Longinus in Unit-01's camera-facing hand (Hand_L):
+      // Mortal Combat: couched low-diagonally straight toward Ramiel
+      // Ascended God: majestically elevated skyward-diagonal imperial god-lance hold!
+      evaGodSpearLerp += ((isAscendingGod ? 1.0 : 0.0) - evaGodSpearLerp) * (1 - Math.exp(-3.2 * dt));
       if (longinusGroup.visible) {
         if (evaSpearHandBone) {
           evaSpearHandBone.getWorldPosition(tmpHandWorld);
         } else {
-          tmpHandWorld.set(evaUnit01Group.position.x - 0.15, evaUnit01Group.position.y + 1.85, evaUnit01Group.position.z + 0.35);
+          tmpHandWorld.set(
+            evaUnit01Group.position.x - 0.15,
+            evaUnit01Group.position.y + 1.85 + evaFloatOffset,
+            evaUnit01Group.position.z + 0.35
+          );
         }
         tmpSpearDir.subVectors(angelGroup.position, tmpHandWorld).normalize();
-        tmpSpearDir.y += (berserkMode ? 0.08 : 0.03) + Math.sin(elapsed * 2.1) * 0.015;
+        // Smoothly elevate from warrior thrust (+0.03) into imperial raised God-scepter (+0.92 skyward!)
+        tmpSpearDir.y += 0.03 + 0.92 * evaGodSpearLerp + Math.sin(elapsed * 2.1) * 0.015;
         tmpSpearDir.normalize();
-        longinusGroup.position.copy(tmpHandWorld).addScaledVector(tmpSpearDir, 0.18);
+        longinusGroup.position.copy(tmpHandWorld).addScaledVector(tmpSpearDir, 0.18 + 0.14 * evaGodSpearLerp);
         longinusGroup.quaternion.setFromUnitVectors(SPEAR_UP, tmpSpearDir).multiply(spearRollQuat);
 
         // Smoothly deepen/darken the Spear of Longinus tips once Awakening Flash/Halo triggers!
-        const tipDeepOn = berserkMode && (berserkPhase === 'flash' || berserkPhase === 'awakened');
+        const tipDeepOn = isAscendingGod;
         const tipLerp = 1 - Math.exp(-5.0 * dt);
         matLonginusGlow.color.lerp(tipDeepOn ? LONGINUS_TIP_DEEP_COLOR : LONGINUS_TIP_NORM_COLOR, tipLerp);
         matLonginusGlow.emissive.lerp(tipDeepOn ? LONGINUS_TIP_DEEP_EMIS : LONGINUS_TIP_NORM_EMIS, tipLerp);
@@ -4379,13 +4711,14 @@
         const env = progress < 0.18
           ? (progress / 0.18)
           : Math.pow(Math.max(0, 1.0 - (progress - 0.18) / 0.82), 1.45);
+        evaBodyFlashGroup.position.y = 1.75 + evaFloatOffset;
         evaBodyFlashGroup.visible = env > 0.01;
-        const scFlash = 0.55 + progress * 0.95;
-        evaBodyShell.scale.set(0.86 * scFlash, 1.58 * scFlash, 0.86 * scFlash);
-        evaBodyShellMat.opacity = 0.58 * env;
-        evaBodySprite.scale.set(4.2 * (0.65 + 0.65 * progress), 4.8 * (0.65 + 0.65 * progress), 1);
-        evaBodySpriteMat.opacity = 0.96 * env;
-        evaBodyFlashLight.intensity = 68.0 * env;
+        const scFlash = 0.55 + progress * 0.90;
+        evaBodyShell.scale.set(0.84 * scFlash, 1.54 * scFlash, 0.84 * scFlash);
+        evaBodyShellMat.opacity = 0.56 * env;
+        evaBodySprite.scale.set(3.5 * (0.65 + 0.58 * progress), 4.1 * (0.65 + 0.58 * progress), 1);
+        evaBodySpriteMat.opacity = 0.92 * env;
+        evaBodyFlashLight.intensity = 62.0 * env;
         if (berserkFlashTimer <= 0) {
           berserkPhase = 'awakened';
           evaBodyFlashGroup.visible = false;
@@ -4402,17 +4735,18 @@
       const haloTarget = isAwakened ? 1.0 : 0.0;
       evaHaloAlpha += (haloTarget - evaHaloAlpha) * (1 - Math.exp(-4.2 * dt));
       evaDivineUniforms.uTime.value = elapsed;
-      evaDivineUniforms.uBerserk.value += (haloTarget - evaDivineUniforms.uBerserk.value) * (1 - Math.exp(-2.8 * dt));
+      evaDivineUniforms.uBerserk.value += (haloTarget - evaDivineUniforms.uBerserk.value) * (1 - Math.exp(-3.0 * dt));
 
-      // Delicate rising champagne-gold & pale-violet divine micro-motes around Unit-01
-      divineMoteMat.opacity = 0.56 * evaDivineUniforms.uBerserk.value;
+      // Delicate rising champagne-gold & pale-violet divine micro-motes tracking Unit-01's levitating elevation!
+      evaDivineMotes.position.y = evaFloatOffset;
+      divineMoteMat.opacity = 0.72 * evaDivineUniforms.uBerserk.value;
       evaDivineMotes.visible = divineMoteMat.opacity > 0.015;
       if (evaDivineMotes.visible) {
         const mArr = divineMoteGeo.attributes.position.array;
         for (let i = 0; i < DIVINE_MOTE_N; i++) {
           const mm = divineMoteMeta[i];
           let y = mArr[i * 3 + 1] + mm.speed * dt;
-          if (y > 3.25) y = 0.35;
+          if (y > 3.35) y = 0.25;
           const a = mm.ang + elapsed * mm.drift * 0.45;
           const r = mm.rad * (0.92 + 0.08 * Math.sin(elapsed * 2.0 + i));
           mArr[i * 3]     = Math.cos(a) * r;
@@ -4423,7 +4757,7 @@
       }
       if (evaHaloAlpha > 0.008) {
         evaHaloGroup.visible = true;
-        // Dynamically float HIGHER (+0.56) right above Unit-01's animated Head bone & horn!
+        // Dynamically float HIGHER (+0.56) right above Unit-01's animated levitating Head bone & horn!
         if (evaHeadBone) {
           evaHeadBone.getWorldPosition(tmpHeadWorld);
           evaUnit01Group.worldToLocal(tmpHeadWorld);
@@ -4433,7 +4767,7 @@
             tmpHeadWorld.z + 0.02
           );
         } else {
-          evaHaloGroup.position.y = 3.40 + Math.sin(elapsed * 2.6) * 0.03;
+          evaHaloGroup.position.y = 3.40 + evaFloatOffset + Math.sin(elapsed * 2.6) * 0.03;
         }
         const haloPulse = 0.97 + 0.04 * Math.sin(elapsed * 5.2);
         const expandScale = (0.35 + 0.65 * evaHaloAlpha) * haloPulse;
