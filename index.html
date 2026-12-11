@@ -9,8 +9,8 @@
   <link id="eva-shortcut-icon" rel="shortcut icon" type="image/png" href="assets/favicon-eva02.png?v=1">
   <link id="eva-apple-icon" rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-eva02.png?v=1">
   <!-- Authentic Evangelion Typography (per Fonts In Use): Matisse-EB (Noto Serif TC 700/900 condensed) for Kanji + Neue Helvetica / Roboto Condensed / Barlow Condensed for NERV/MAGI English UI! -->
-  <!-- Preload local DECISIVE BATTLE.mp3 directly from Zeabur for instant (<0.2s) playback! -->
-  <link rel="preload" as="audio" href="assets/decisive-battle.mp3?v=2" type="audio/mpeg">
+  <!-- Preload trimmed DECISIVE BATTLE.mp3 with HIGH priority for instant (<0.15s) playback! -->
+  <link rel="preload" as="audio" href="assets/decisive-battle.mp3?v=3" type="audio/mpeg" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Roboto+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1459,10 +1459,10 @@
   </style>
 </head>
 <body>
-  <!-- Native Zeabur-Hosted DECISIVE BATTLE.mp3 — Instant (<0.1s) preload, starts on Boot Splash & continues seamlessly! -->
-  <audio id="eva-bgm" preload="auto" loop playsinline>
-    <source src="assets/decisive-battle.mp3?v=2" type="audio/mpeg">
-    <source src="../assets/decisive-battle.mp3?v=2" type="audio/mpeg">
+  <!-- Native Zeabur-Hosted DECISIVE BATTLE.mp3 (trimmed intro!) — Instant (<0.1s) autoplay on Boot Splash & seamless continuation! -->
+  <audio id="eva-bgm" autoplay preload="auto" loop playsinline>
+    <source src="assets/decisive-battle.mp3?v=3" type="audio/mpeg">
+    <source src="../assets/decisive-battle.mp3?v=3" type="audio/mpeg">
   </audio>
 
   <!-- ==================== 1. EVA BOOT SPLASH (PLAYS DECISIVE BATTLE MP3 IMMEDIATELY!) ==================== -->
@@ -1511,6 +1511,82 @@
     </div>
     <div class="hazard-bar reverse"></div>
   </div>
+
+  <!-- MILLISECOND-0 AUDIO & BOOT SPLASH BOOTSTRAP (runs BEFORE Three.js/GLTFLoader so splash paints & music starts in <0.15s!) -->
+  <script>
+    (function bootAudioImmediate() {
+      const evaBgm = document.getElementById('eva-bgm');
+      window.__bgmPlaying = false;
+      window.__pendingLaunch = false;
+
+      function updateBootAudioHint() {
+        const hint = document.getElementById('boot-hint');
+        if (!hint) return;
+        if (window.__bgmPlaying) {
+          hint.textContent = '🎧 建議開啟音效';
+          hint.style.color = '#cbd5e1';
+        } else {
+          hint.textContent = '🎧 建議開啟音效（輕觸畫面啟動配樂）';
+          hint.style.color = '#ffd14c';
+        }
+      }
+      window.__updateBootAudioHint = updateBootAudioHint;
+
+      function ensureBGMPlaying() {
+        if (!evaBgm) return;
+        if (!evaBgm.paused && !evaBgm.ended) {
+          window.__bgmPlaying = true;
+          updateBootAudioHint();
+          return;
+        }
+        try {
+          const p = evaBgm.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              window.__bgmPlaying = true;
+              updateBootAudioHint();
+            }).catch(() => {
+              window.__bgmPlaying = false;
+              updateBootAudioHint();
+            });
+          }
+        } catch (_) {}
+      }
+      window.ensureBGMPlaying = ensureBGMPlaying;
+      window.startYouTubeBGM = ensureBGMPlaying;
+
+      // Safe early stub so even an instant click on "Enter MAGI System" (<0.2s) works seamlessly!
+      window.launchCommandCenter = function () {
+        window.__pendingLaunch = true;
+        const splash = document.getElementById('boot-splash');
+        if (splash) splash.classList.add('hidden');
+        ensureBGMPlaying();
+      };
+
+      if (evaBgm) {
+        evaBgm.volume = 0.92;
+        evaBgm.addEventListener('playing', () => {
+          window.__bgmPlaying = true;
+          updateBootAudioHint();
+        });
+        // Retry immediately once initial MP3 chunk arrives (crucial when coming from edm-E-eva-wall.html!)
+        evaBgm.addEventListener('loadeddata', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
+        evaBgm.addEventListener('canplay', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
+      }
+
+      // Attempt immediate unmuted autoplay on millisecond 0 + retry on pageshow/DOMContentLoaded
+      ensureBGMPlaying();
+      window.addEventListener('pageshow', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
+      document.addEventListener('DOMContentLoaded', () => { if (!window.__bgmPlaying) ensureBGMPlaying(); });
+
+      // If browser blocks cold direct autoplay, the VERY FIRST tap/click/key ignites audio in <30ms!
+      ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
+        window.addEventListener(evt, () => {
+          if (!window.__bgmPlaying) ensureBGMPlaying();
+        }, { capture: true, passive: true });
+      });
+    })();
+  </script>
 
   <!-- ==================== 2. REAL-TIME THREE.JS 3D CANVAS ==================== -->
   <div id="canvas-container"></div>
@@ -1734,10 +1810,26 @@
     </div>
   </div>
 
-  <!-- Local Offline-Safe Three.js UMD + GLTFLoader for Evangelion Unit-01 GLB -->
-  <script src="vendor/three.min.js"></script>
-  <script src="vendor/GLTFLoader.js"></script>
+  <!-- Local Offline-Safe Three.js UMD + GLTFLoader (deferred so Boot Splash & MP3 BGM start in <0.15s!) -->
+  <script src="vendor/three.min.js" defer></script>
+  <script src="vendor/GLTFLoader.js" defer></script>
   <script>
+  (function scheduleEvaWarRoomBoot() {
+    function startInit() {
+      if (typeof THREE === 'undefined') {
+        setTimeout(startInit, 25);
+        return;
+      }
+      // Yield 1 animation frame so #boot-splash paints & MP3 starts smoothly before WebGL initializes!
+      requestAnimationFrame(() => setTimeout(initEvaWarRoom, 16));
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startInit);
+    } else {
+      startInit();
+    }
+
+    function initEvaWarRoom() {
     // =====================================================================
     // 1. FOUR-ACT EVANGELION NARRATIVE & CAMERA CHOREOGRAPHY
     // =====================================================================
@@ -1841,65 +1933,11 @@
     }
 
     // =====================================================================
-    // 3. NATIVE MP3 BGM (DECISIVE BATTLE.mp3 hosted on Zeabur — <0.1s start!)
-    //    Starts right on Boot Splash & continues 100% seamlessly into 3D HUD!
+    // 3. NATIVE MP3 BGM (Already bootstrapped at millisecond 0 before Three.js!)
     // =====================================================================
     const evaBgm = document.getElementById('eva-bgm');
-    let bgmPlaying = false;
-
-    function updateBootAudioHint() {
-      const hint = document.getElementById('boot-hint');
-      if (!hint) return;
-      if (bgmPlaying) {
-        hint.textContent = '🎧 建議開啟音效';
-        hint.style.color = '#cbd5e1';
-      } else {
-        hint.textContent = '🎧 建議開啟音效（輕觸畫面啟動配樂）';
-        hint.style.color = '#ffd14c';
-      }
-    }
-
-    if (evaBgm) {
-      evaBgm.volume = 0.92;
-      evaBgm.addEventListener('playing', () => {
-        bgmPlaying = true;
-        updateBootAudioHint();
-      });
-    }
-
-    function ensureBGMPlaying() {
-      if (!evaBgm) return;
-      // Already playing from Boot Splash -> DO NOT touch/restart! Seamless continuation!
-      if (!evaBgm.paused && !evaBgm.ended) {
-        bgmPlaying = true;
-        return;
-      }
-      const p = evaBgm.play();
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          bgmPlaying = true;
-          updateBootAudioHint();
-        }).catch(() => {
-          bgmPlaying = false;
-          updateBootAudioHint();
-        });
-      }
-    }
-
-    // Attempt immediate autoplay right on "使徒、襲來 / 使徒、侵入" boot splash!
-    ensureBGMPlaying();
-
-    // If browser strictly blocks unmuted cold autoplay, the VERY FIRST tap/click/key anywhere
-    // immediately ignites the already-preloaded MP3 in <50ms!
-    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
-      window.addEventListener(evt, () => {
-        if (!bgmPlaying) ensureBGMPlaying();
-      }, { capture: true, passive: true });
-    });
-
-    function startYouTubeBGM() {
-      ensureBGMPlaying();
-    }
+    const ensureBGMPlaying = window.ensureBGMPlaying || function () {};
+    const startYouTubeBGM = ensureBGMPlaying;
 
     // =====================================================================
     // 4. PHOTOREALISTIC 60FPS THREE.JS PBR EVANGELION 3D WAR-ROOM SCENE
@@ -3032,7 +3070,7 @@
     // Roll so the iconic twin-pronged fork flares flat and fully visible toward the viewer!
     const spearRollQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.18);
 
-    // Pre-compile all Awakening FX & PBR shaders ahead of time so ZERO frame-hitch occurs after cutscene glide!
+    // Pre-compile all Awakening FX & PBR shaders during idle time so ZERO initial stall AND ZERO cutscene hitch!
     function prewarmBerserkShaders() {
       if (typeof renderer.compile !== 'function') return;
       const prevFlash = evaBodyFlashGroup.visible;
@@ -3046,8 +3084,18 @@
       evaHaloGroup.visible = prevHalo;
       evaDivineMotes.visible = prevMotes;
     }
+    function schedulePrewarmBerserkShaders() {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => prewarmBerserkShaders(), { timeout: 1400 });
+      } else {
+        setTimeout(prewarmBerserkShaders, 650);
+      }
+    }
 
-    if (typeof THREE.GLTFLoader === 'function') {
+    let unit01GlbStarted = false;
+    function startUnit01GlbLoad() {
+      if (unit01GlbStarted || typeof THREE.GLTFLoader !== 'function') return;
+      unit01GlbStarted = true;
       const gltfLoader = new THREE.GLTFLoader();
       const glbBase = location.pathname.includes('/web/') ? '../assets/' : 'assets/';
       gltfLoader.load(
@@ -3172,11 +3220,20 @@
             }
           }
           renderer.shadowMap.needsUpdate = true;
-          prewarmBerserkShaders();
+          schedulePrewarmBerserkShaders();
         },
         undefined,
         (err) => { console.warn('Unit-01 GLB load warning:', err); }
       );
+    }
+
+    // Prioritize DECISIVE BATTLE.mp3 bandwidth FIRST! Start 3.08MB Unit-01 GLB right once audio buffers (or 550ms max fallback)
+    if (!evaBgm || evaBgm.readyState >= 3 || window.__bgmPlaying || window.__pendingLaunch) {
+      startUnit01GlbLoad();
+    } else {
+      evaBgm.addEventListener('canplay', startUnit01GlbLoad, { once: true });
+      evaBgm.addEventListener('playing', startUnit01GlbLoad, { once: true });
+      setTimeout(startUnit01GlbLoad, 550);
     }
 
     // Center: GeoFront Armored Pyramid Fortress + Unit-01 Pylons
@@ -3428,9 +3485,9 @@
     const dustPoints = new THREE.Points(dustGeo, dustMat);
     scene.add(dustPoints);
 
-    // Bake static shadows & pre-warm Awakening shaders ONCE at boot for zero cutscene stutter!
+    // Bake static shadows ONCE & pre-warm Awakening shaders during idle time (zero page-load freeze!)
     renderer.shadowMap.needsUpdate = true;
-    prewarmBerserkShaders();
+    schedulePrewarmBerserkShaders();
 
     // =====================================================================
     // 5. ZERO-LAG 60FPS FPS FREE-ROAM + MOUSE/TOUCH ORBIT, PAN & ZOOM CONTROLS
@@ -4479,6 +4536,8 @@
 
     function launchCommandCenter() {
       launched = true;
+      window.__pendingLaunch = false;
+      startUnit01GlbLoad(); // Ensure GLB download starts immediately if user clicked ultra-fast!
       document.getElementById('boot-splash').classList.add('hidden');
       // Stage 3 Favicon: live-swap browser tab icon from EVA-02 (Red) -> EVA-01 (Purple/Green)!
       swapEvaFavicon('eva01');
@@ -4492,22 +4551,39 @@
       applyAct(0);
     }
 
+    // Expose interactive HTML onclick handlers globally since 3D init runs inside non-blocking closure!
+    window.launchCommandCenter = launchCommandCenter;
+    window.jumpToAct = jumpToAct;
+    window.toggleBerserk = toggleBerserk;
+    window.toggleFpsPad = toggleFpsPad;
+    window.resetFpsCamera = resetFpsCamera;
+    window.openSyllabus = openSyllabus;
+    window.closeSyllabus = closeSyllabus;
+
     // =====================================================================
-    // 7. 60FPS ANIMATION LOOP
+    // 7. 60FPS ANIMATION LOOP (Skips hidden 3D GPU rendering while opaque Boot Splash is shown!)
     // =====================================================================
     const clock = new THREE.Clock();
     const SYLLABUS_LAP_SEC = 2.0;        // 2.0s per full perimeter lap -> 3 laps CW (6s), then 3 laps CCW (6s)
     const SYLLABUS_HALF_CYCLE = SYLLABUS_LAP_SEC * 3.0;
     const SYLLABUS_FULL_CYCLE = SYLLABUS_HALF_CYCLE * 2.0;
+    let renderedInitialBootFrame = false;
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      if (launched) {
-        updateMagiRealism(elapsed);
+      // While opaque #boot-splash covers 100% of the screen, render 1 warm frame and stay idle so CPU/GPU stay 100% free!
+      if (!launched) {
+        if (!renderedInitialBootFrame) {
+          renderedInitialBootFrame = true;
+          renderer.render(scene, camera);
+        }
+        return;
       }
+
+      updateMagiRealism(elapsed);
 
       // Update Syllabus yellow dashed border: 3 exact laps CW -> 3 exact laps CCW repeating!
       if (syllabusRect && syllabusPerimeter > 0) {
@@ -4842,6 +4918,12 @@
     });
 
     animate();
+    // If user clicked "Enter MAGI System" during the brief (<0.2s) defer window, auto-complete launch now!
+    if (window.__pendingLaunch) {
+      launchCommandCenter();
+    }
+    } // end initEvaWarRoom
+  })();
   </script>
 </body>
 </html>
