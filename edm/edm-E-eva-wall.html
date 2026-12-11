@@ -86,6 +86,9 @@
       const link = document.getElementById('wall-enter-link');
       const bgm = document.getElementById('wall-bgm');
       let entered = false;
+      let frame = null;
+      let frameReady = false;
+      let loaderOverlay = null;
 
       function setWallFavicon(unit) {
         const bust = '?v=1&t=' + Date.now();
@@ -95,6 +98,33 @@
         icon.href = 'https://chtti-me.github.io/chtti-eva-edm-demo/assets/favicon-' + unit + '.png' + bust;
         document.head.appendChild(icon);
       }
+
+      function revealFrame() {
+        if (!frame) return;
+        frame.style.opacity = '1';
+        frame.style.visibility = 'visible';
+        frame.style.pointerEvents = 'auto';
+        if (loaderOverlay) { loaderOverlay.remove(); loaderOverlay = null; }
+        try { frame.contentWindow.focus(); } catch (_) {}
+        try { frame.contentWindow.postMessage({ type: 'eva-revealed' }, '*'); } catch (_) {}
+      }
+
+      function mountPrewarmFrame() {
+        if (frame) return;
+        frame = document.createElement('iframe');
+        frame.src = '../?extbgm=1&prewarm=1';
+        frame.setAttribute('allow', 'autoplay; fullscreen');
+        frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100vh;height:100dvh;border:0;z-index:9999;background:#040508;display:block;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 0.18s ease;';
+        frame.addEventListener('load', function () {
+          frameReady = true;
+          if (entered) revealFrame();
+        });
+        document.body.appendChild(frame);
+      }
+
+      window.addEventListener('load', function () {
+        setTimeout(mountPrewarmFrame, 550);
+      });
 
       window.addEventListener('message', function (ev) {
         if (!ev || !ev.data) return;
@@ -123,14 +153,17 @@
           document.body.style.overflow = 'hidden';
           document.body.style.background = '#040508';
 
-          const frame = document.createElement('iframe');
-          frame.src = '../?extbgm=1';
-          frame.setAttribute('allow', 'autoplay; fullscreen');
-          frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100vh;height:100dvh;border:0;z-index:9999;background:#040508;display:block;';
-          frame.addEventListener('load', function () {
-            try { frame.contentWindow.focus(); } catch (_) {}
-          });
-          document.body.appendChild(frame);
+          if (!frame) mountPrewarmFrame();
+
+          if (frameReady) {
+            revealFrame();
+          } else {
+            loaderOverlay = document.createElement('div');
+            loaderOverlay.style.cssText = 'position:fixed;inset:0;z-index:9998;background:radial-gradient(circle at center,#24060b 0%,#050609 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ff4238;font-family:PMingLiU,serif;letter-spacing:3px;text-align:center;';
+            loaderOverlay.innerHTML = '<div style="font-size:12px;color:#ff9410;letter-spacing:3px;margin-bottom:8px;">▲ NERW // PATTERN: RED ▲</div><div style="font-size:32px;font-weight:900;text-shadow:0 0 18px rgba(255,42,36,0.7);">MAGI SYSTEM 接入中...</div><div style="font-size:12px;color:#cbd5e1;margin-top:10px;letter-spacing:1.5px;">SYNCING 3D WAR-ROOM</div>';
+            document.body.appendChild(loaderOverlay);
+          }
+
           try { history.replaceState(null, '', '../'); } catch (_) {}
         });
       }

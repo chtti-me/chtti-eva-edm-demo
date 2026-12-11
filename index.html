@@ -9,11 +9,11 @@
   <link id="eva-shortcut-icon" rel="shortcut icon" type="image/png" href="assets/favicon-eva02.png?v=1">
   <link id="eva-apple-icon" rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-eva02.png?v=1">
   <!-- Authentic Evangelion Typography (per Fonts In Use): Matisse-EB (Noto Serif TC 700/900 condensed) for Kanji + Neue Helvetica / Roboto Condensed / Barlow Condensed for NERV/MAGI English UI! -->
-  <!-- Preload trimmed DECISIVE BATTLE.mp3 with HIGH priority for instant (<0.15s) playback! -->
-  <link rel="preload" as="audio" href="assets/decisive-battle.mp3?v=3" type="audio/mpeg" fetchpriority="high">
+  <!-- Non-render-blocking Google Fonts: Boot Splash paints IMMEDIATELY (<50ms) even on slow/firewalled corporate networks! -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Roboto+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Roboto+Condensed:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Serif+TC:wght@500;700;900&family=Roboto+Condensed:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
   <style>
     @font-face {
       font-family: 'EVA-Matisse-EB';
@@ -1459,8 +1459,8 @@
   </style>
 </head>
 <body>
-  <!-- Native Zeabur-Hosted DECISIVE BATTLE.mp3 (trimmed intro!) — Controlled by millisecond-0 bootstrap (zero double audio in extbgm mode!) -->
-  <audio id="eva-bgm" preload="auto" loop playsinline>
+  <!-- Native Zeabur-Hosted DECISIVE BATTLE.mp3 (preload="none" in HTML -> bootstrap sets "auto" ONLY on direct visits so extbgm=1 NEVER double-downloads 2.3MB!) -->
+  <audio id="eva-bgm" preload="none" loop playsinline>
     <source src="assets/decisive-battle.mp3?v=3" type="audio/mpeg">
     <source src="../assets/decisive-battle.mp3?v=3" type="audio/mpeg">
   </audio>
@@ -1516,8 +1516,11 @@
   <script>
     (function bootAudioImmediate() {
       const evaBgm = document.getElementById('eva-bgm');
-      const extBgmMode = (new URLSearchParams(location.search).get('extbgm') === '1');
+      const _qs = new URLSearchParams(location.search);
+      const extBgmMode = (_qs.get('extbgm') === '1');
+      const prewarmHiddenMode = (_qs.get('prewarm') === '1');
       window.__extBgmMode = extBgmMode;
+      window.__prewarmHidden = prewarmHiddenMode;
       window.__bgmPlaying = extBgmMode;
       window.__pendingLaunch = false;
 
@@ -1574,6 +1577,7 @@
       if (extBgmMode) {
         updateBootAudioHint();
       } else if (evaBgm) {
+        evaBgm.preload = 'auto';
         evaBgm.volume = 0.92;
         evaBgm.addEventListener('playing', () => {
           window.__bgmPlaying = true;
@@ -1625,15 +1629,22 @@
         } catch (_) {}
       };
 
-      // On GitHub Pages (static host), report initial splash view to Zeabur monitor; on Zeabur, server logs GET / automatically!
-      if (isGhPages) {
+      // When pre-warmed invisibly behind edm-E-eva-wall.html, wait for real click reveal before reporting view_splash!
+      if (prewarmHiddenMode) {
+        window.addEventListener('message', (ev) => {
+          if (ev && ev.data && ev.data.type === 'eva-revealed') {
+            window.__prewarmHidden = false;
+            window.trackEvaEvent('view_splash', '啟動頁（使徒、侵入）');
+          }
+        });
+      } else if (isGhPages) {
         setTimeout(() => window.trackEvaEvent('view_splash', '啟動頁（使徒、侵入）'), 300);
       } else {
         setTimeout(() => window.trackEvaEvent('heartbeat', '啟動頁（使徒、侵入）'), 1200);
       }
-      // Keep live viewer presence fresh every 20s while tab is visible
+      // Keep live viewer presence fresh every 20s ONLY once actually visible (not hidden prewarm!)
       setInterval(() => {
-        if (!document.hidden) window.trackEvaEvent('heartbeat');
+        if (!document.hidden && !window.__prewarmHidden) window.trackEvaEvent('heartbeat');
       }, 20000);
     })();
   </script>
@@ -1865,13 +1876,22 @@
   <script src="vendor/GLTFLoader.js" defer></script>
   <script>
   (function scheduleEvaWarRoomBoot() {
+    let started = false;
+    function runNow() {
+      if (started) return;
+      if (typeof THREE === 'undefined') { setTimeout(runNow, 30); return; }
+      started = true;
+      initEvaWarRoom();
+    }
     function startInit() {
       if (typeof THREE === 'undefined') {
-        setTimeout(startInit, 25);
+        setTimeout(startInit, 30);
         return;
       }
-      // Yield 1 animation frame so #boot-splash paints & MP3 starts smoothly before WebGL initializes!
-      requestAnimationFrame(() => setTimeout(initEvaWarRoom, 16));
+      // Yield 2 animation frames + 380ms so Boot Splash ALWAYS paints in <0.1s BEFORE WebGL touches GPU!
+      // If user clicks "Enter MAGI System" early, launch immediately!
+      if (window.__pendingLaunch) { runNow(); return; }
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(runNow, 380)));
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', startInit);
@@ -3280,8 +3300,12 @@
       );
     }
 
-    // Prioritize DECISIVE BATTLE.mp3 bandwidth FIRST! Start 3.08MB Unit-01 GLB right once audio buffers (or 550ms max fallback)
-    if (!evaBgm || evaBgm.readyState >= 3 || window.__bgmPlaying || window.__pendingLaunch) {
+    // Prioritize DECISIVE BATTLE.mp3 & Boot Splash GIF bandwidth FIRST!
+    if (window.__pendingLaunch) {
+      startUnit01GlbLoad();
+    } else if (window.__extBgmMode) {
+      setTimeout(startUnit01GlbLoad, 600);
+    } else if (!evaBgm || evaBgm.readyState >= 3 || window.__bgmPlaying) {
       startUnit01GlbLoad();
     } else {
       evaBgm.addEventListener('canplay', startUnit01GlbLoad, { once: true });
