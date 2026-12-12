@@ -931,26 +931,84 @@
       color: var(--eva-gold);
     }
 
-    /* Compact Unit-01 Berserk button nestled in top-right of center box */
+    /* Prominent 2x-Height Unit-01 Berserk Trigger with Every-15s Golden Radiance Sweep! */
     .berserk-mini {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
       font-family: var(--serif);
       font-weight: 900;
-      background: rgba(52, 16, 92, 0.92);
-      border: 1px solid var(--eva-purple);
+      background: linear-gradient(135deg, rgba(66, 18, 120, 0.96), rgba(36, 10, 68, 0.96));
+      border: 1.5px solid var(--eva-purple);
       color: var(--eva-green);
-      font-size: 10.5px;
-      padding: 2px 8px;
+      font-size: 13.5px;
+      letter-spacing: 0.4px;
+      padding: 8px 14px;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 0 10px rgba(139, 60, 240, 0.45);
-      transition: all 0.15s ease;
+      box-shadow: 0 0 12px rgba(139, 60, 240, 0.50);
+      transition: all 0.18s ease;
+      animation: berserkGoldGlow 15s ease-in-out 2.5s infinite;
     }
-    .berserk-mini:hover { filter: brightness(1.2); border-color: var(--eva-green); }
+    .berserk-mini::after {
+      content: '';
+      position: absolute;
+      top: -20%;
+      bottom: -20%;
+      left: -65%;
+      width: 56%;
+      pointer-events: none;
+      transform: skewX(-24deg);
+      background: linear-gradient(
+        90deg,
+        rgba(255, 209, 76, 0) 0%,
+        rgba(255, 209, 76, 0.30) 32%,
+        rgba(255, 250, 214, 0.92) 50%,
+        rgba(255, 188, 42, 0.32) 68%,
+        rgba(255, 209, 76, 0) 100%
+      );
+      opacity: 0;
+      animation: berserkGoldSweep 15s ease-in-out 2.5s infinite;
+    }
+    @keyframes berserkGoldGlow {
+      0%, 100% {
+        border-color: var(--eva-purple);
+        box-shadow: 0 0 12px rgba(139, 60, 240, 0.50);
+        filter: brightness(1);
+      }
+      2.5% {
+        border-color: #ffd14c;
+        box-shadow: 0 0 20px rgba(255, 209, 76, 0.95), 0 0 38px rgba(255, 178, 36, 0.58), inset 0 0 14px rgba(255, 224, 118, 0.38);
+        filter: brightness(1.24);
+      }
+      7.5% {
+        border-color: #ffe484;
+        box-shadow: 0 0 24px rgba(255, 224, 118, 0.98), 0 0 42px rgba(255, 178, 36, 0.62), inset 0 0 16px rgba(255, 232, 140, 0.42);
+        filter: brightness(1.28);
+      }
+      12% {
+        border-color: var(--eva-purple);
+        box-shadow: 0 0 12px rgba(139, 60, 240, 0.50);
+        filter: brightness(1);
+      }
+    }
+    @keyframes berserkGoldSweep {
+      0%, 12%, 100% { left: -65%; opacity: 0; }
+      2% { left: -65%; opacity: 1; }
+      10% { left: 130%; opacity: 1; }
+      11.5% { left: 135%; opacity: 0; }
+    }
+    .berserk-mini:hover { filter: brightness(1.25); border-color: #ffd14c; box-shadow: 0 0 18px rgba(255, 209, 76, 0.72); }
     .berserk-mini.on {
       background: linear-gradient(135deg, #4c1d95, #14532d);
       border-color: var(--eva-green);
       box-shadow: 0 0 16px rgba(62, 232, 92, 0.65);
+      animation: none;
     }
+    .berserk-mini.on::after { animation: none; opacity: 0; }
 
     /* Compact FPS Free-Roam Camera Toggle Pill */
     .fps-mini {
@@ -1423,7 +1481,7 @@
         overflow: hidden;
       }
       .act-tab { font-weight: 700; font-size: 9.5px; padding: 1px 4px; background: rgba(12, 16, 26, 0.25); }
-      .berserk-mini { font-weight: 900; font-size: 9.5px; padding: 1px 5px; background: rgba(52, 16, 92, 0.35); }
+      .berserk-mini { min-height: 34px; font-weight: 900; font-size: 11.5px; padding: 6px 9px; background: rgba(62, 16, 114, 0.52); }
       .fps-mini { font-weight: 900; font-size: 9.5px; padding: 1px 5px; background: rgba(12, 34, 48, 0.38); }
       #fps-pad {
         left: 8px;
