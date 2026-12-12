@@ -345,56 +345,47 @@
     #boot-signal-tag.on {
       opacity: 1;
     }
-    /* Authentic Evangelion Ep.25/26 Psychological Interrogation Toast (5s wait -> 3s fade-in -> 5s hold -> 3s fade-out -> 5s gap) */
+    /* Boot Splash Single Auto-Launch Toast: dead-center "初号機、発進！" after 15s hesitation -> enters 3D War-Room! */
     #eva-nudge-toast {
       position: fixed;
-      top: 13%;
+      top: 50%;
       left: 50%;
-      transform: translateX(-50%) scale(0.97);
+      transform: translate(-50%, -50%) scale(0.94);
       z-index: 120;
       width: max-content;
       max-width: min(92vw, 560px);
       background: rgba(0, 0, 0, 0.85);
-      border-top: 1px solid rgba(255, 255, 255, 0.22);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.92), 0 0 28px rgba(0, 0, 0, 0.85);
-      padding: 14px 26px 11px;
+      border-top: 2px solid rgba(255, 255, 255, 0.34);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.34);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.92), 0 0 36px rgba(255, 42, 36, 0.28);
+      padding: 18px 34px;
       text-align: center;
       opacity: 0;
       pointer-events: none;
       cursor: pointer;
-      transition: opacity 3s ease, transform 3s ease;
+      transition: opacity 0.45s ease, transform 0.45s ease;
     }
     #eva-nudge-toast.show {
       opacity: 1;
-      transform: translateX(-50%) scale(1);
+      transform: translate(-50%, -50%) scale(1);
       pointer-events: auto;
     }
     #eva-nudge-toast .nudge-text {
       font-family: var(--serif);
       font-weight: 900;
-      font-size: clamp(24px, 4.8vw, 40px);
-      line-height: 1.24;
-      color: #f7f7f7;
+      font-size: clamp(28px, 6vw, 48px);
+      line-height: 1.22;
+      color: #f8f8f8;
       letter-spacing: -0.02em;
       transform: scaleX(0.84);
       transform-origin: center center;
       display: inline-block;
       white-space: nowrap;
-      text-shadow: 0 0 10px rgba(255, 255, 255, 0.36), 0 0 22px rgba(255, 255, 255, 0.14);
-    }
-    #eva-nudge-toast .nudge-sub {
-      display: block;
-      margin-top: 4px;
-      font-family: var(--eva-en);
-      font-weight: 700;
-      font-size: 10px;
-      letter-spacing: 2.2px;
-      color: rgba(255, 209, 76, 0.78);
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.48), 0 0 26px rgba(255, 66, 56, 0.30);
     }
     @media (max-width: 640px) {
-      #eva-nudge-toast { top: 11%; padding: 11px 16px 9px; }
-      #eva-nudge-toast .nudge-text { font-size: clamp(20px, 6.4vw, 30px); white-space: normal; }
+      #eva-nudge-toast { padding: 14px 20px; }
+      #eva-nudge-toast .nudge-text { font-size: clamp(24px, 7.5vw, 36px); }
     }
 
     /* ==================== MAIN HUD LAYER ==================== */
@@ -1561,10 +1552,9 @@
       <div class="boot-hint" id="boot-hint">🎧 建議開啟音效</div>
     </div>
     <div class="hazard-bar reverse"></div>
-    <!-- EVA Episode 25/26 Psychological Interrogation Toast (appears after 5s hesitation; click enters MAGI!) -->
+    <!-- Single Dead-Center Auto-Launch Toast ("初号機、発進！") shown once after 15s -> auto-enters 3D War-Room! -->
     <div id="eva-nudge-toast" role="status" aria-live="polite" onclick="launchCommandCenter()">
-      <span class="nudge-text" id="eva-nudge-text">你在害怕什麼？</span>
-      <span class="nudge-sub">▶ CLICK TO ENTER MAGI SYSTEM</span>
+      <span class="nudge-text" id="eva-nudge-text">初号機、発進！</span>
     </div>
   </div>
 
@@ -1631,29 +1621,11 @@
         ensureBGMPlaying();
       };
 
-      // EVA Ep.25/26 Psychological Interrogation Toast Engine
-      // Timing: 5s after visible load -> 3s fade-in -> 5s hold -> 3s fade-out -> 5s gap -> next card (16 Traditional Chinese cards!)
-      const EVA_NUDGE_LINES = [
-        '你在害怕什麼？',
-        '為什麼還不點擊？',
-        '不能逃避。',
-        '還在猶豫什麼？',
-        '不登入，就無法守護。',
-        '這不是演習。',
-        'AI 使徒，已經在你身後。',
-        '沉默，就是放棄防禦。',
-        '防火牆還撐得住嗎？',
-        '點擊，坐進駕駛艙吧。',
-        'MAGI 系統正在等你接入。',
-        '現在逃走，明天誰來補洞？',
-        '只有這一次，別再觀望。',
-        '你用 AI 建的，別人正用 AI 拆。',
-        '答案，就在畫面背後。',
-        '全員注意：點下按鈕，立即迎戰。'
-      ];
+      // Boot Splash Auto-Launch Sequence:
+      // If user stays on "Enter MAGI System" page for 15s without clicking,
+      // flash the ONE dead-center EVA Toast 「初号機、発進！」 briefly (~1.9s), then auto-enter 3D War-Room!
       let nudgeStopped = false;
       let nudgeStarted = false;
-      let nudgeIdx = 0;
       let nudgeTimers = [];
 
       function clearNudgeTimers() {
@@ -1669,33 +1641,28 @@
         }
       };
 
-      function runNudgeCycle() {
+      function triggerAutoLaunchToast() {
         if (nudgeStopped) return;
         const toast = document.getElementById('eva-nudge-toast');
         const txt = document.getElementById('eva-nudge-text');
-        if (!toast || !txt) return;
-        txt.textContent = EVA_NUDGE_LINES[nudgeIdx % EVA_NUDGE_LINES.length];
-        nudgeIdx++;
-        // 3s fade-in
-        toast.classList.add('show');
-        // After 3s fade-in + 5s steady hold = 8000ms -> start 3s fade-out
+        if (txt) txt.textContent = '初号機、発進！';
+        if (toast) toast.classList.add('show');
+        // Show 「初号機、発進！」 briefly (1.9s total), then automatically launch straight into the 3D War-Room!
         nudgeTimers.push(setTimeout(() => {
           if (nudgeStopped) return;
-          toast.classList.remove('show');
-          // After 3s fade-out + 5s silent gap = 8000ms -> show next card
-          nudgeTimers.push(setTimeout(() => {
-            if (!nudgeStopped) runNudgeCycle();
-          }, 8000));
-        }, 8000));
+          if (typeof window.launchCommandCenter === 'function') {
+            window.launchCommandCenter();
+          }
+        }, 1900));
       }
 
       function startNudgeCountdown() {
         if (nudgeStarted || nudgeStopped) return;
         nudgeStarted = true;
-        // Wait 5s after page finishes loading & is actually visible to user
+        // Wait 15s after Boot Splash is actually visible to user
         nudgeTimers.push(setTimeout(() => {
-          if (!nudgeStopped) runNudgeCycle();
-        }, 5000));
+          if (!nudgeStopped) triggerAutoLaunchToast();
+        }, 15000));
       }
       window.__startEvaNudgeCountdown = startNudgeCountdown;
 
