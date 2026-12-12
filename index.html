@@ -345,6 +345,57 @@
     #boot-signal-tag.on {
       opacity: 1;
     }
+    /* Authentic Evangelion Ep.25/26 Psychological Interrogation Toast (5s wait -> 3s fade-in -> 5s hold -> 3s fade-out -> 5s gap) */
+    #eva-nudge-toast {
+      position: fixed;
+      top: 13%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.97);
+      z-index: 120;
+      width: max-content;
+      max-width: min(92vw, 560px);
+      background: rgba(0, 0, 0, 0.94);
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.92), 0 0 28px rgba(0, 0, 0, 0.85);
+      padding: 14px 26px 11px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      cursor: pointer;
+      transition: opacity 3s ease, transform 3s ease;
+    }
+    #eva-nudge-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+      pointer-events: auto;
+    }
+    #eva-nudge-toast .nudge-text {
+      font-family: var(--serif);
+      font-weight: 900;
+      font-size: clamp(24px, 4.8vw, 40px);
+      line-height: 1.24;
+      color: #f7f7f7;
+      letter-spacing: -0.02em;
+      transform: scaleX(0.84);
+      transform-origin: center center;
+      display: inline-block;
+      white-space: nowrap;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.36), 0 0 22px rgba(255, 255, 255, 0.14);
+    }
+    #eva-nudge-toast .nudge-sub {
+      display: block;
+      margin-top: 4px;
+      font-family: var(--eva-en);
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 2.2px;
+      color: rgba(255, 209, 76, 0.78);
+    }
+    @media (max-width: 640px) {
+      #eva-nudge-toast { top: 11%; padding: 11px 16px 9px; }
+      #eva-nudge-toast .nudge-text { font-size: clamp(20px, 6.4vw, 30px); white-space: normal; }
+    }
 
     /* ==================== MAIN HUD LAYER ==================== */
     #hud {
@@ -1510,6 +1561,11 @@
       <div class="boot-hint" id="boot-hint">🎧 建議開啟音效</div>
     </div>
     <div class="hazard-bar reverse"></div>
+    <!-- EVA Episode 25/26 Psychological Interrogation Toast (appears after 5s hesitation; click enters MAGI!) -->
+    <div id="eva-nudge-toast" role="status" aria-live="polite" onclick="launchCommandCenter()">
+      <span class="nudge-text" id="eva-nudge-text">你在害怕什麼？</span>
+      <span class="nudge-sub">▶ CLICK TO ENTER MAGI SYSTEM</span>
+    </div>
   </div>
 
   <!-- MILLISECOND-0 AUDIO & BOOT SPLASH BOOTSTRAP (runs BEFORE Three.js/GLTFLoader so splash paints & music starts in <0.15s!) -->
@@ -1569,10 +1625,84 @@
       // Safe early stub so even an instant click on "Enter MAGI System" (<0.2s) works seamlessly!
       window.launchCommandCenter = function () {
         window.__pendingLaunch = true;
+        if (window.__stopEvaNudge) window.__stopEvaNudge();
         const splash = document.getElementById('boot-splash');
         if (splash) splash.classList.add('hidden');
         ensureBGMPlaying();
       };
+
+      // EVA Ep.25/26 Psychological Interrogation Toast Engine
+      // Timing: 5s after visible load -> 3s fade-in -> 5s hold -> 3s fade-out -> 5s gap -> next card (16 Traditional Chinese cards!)
+      const EVA_NUDGE_LINES = [
+        '你在害怕什麼？',
+        '為什麼還不點擊？',
+        '不能逃避。',
+        '還在猶豫什麼？',
+        '不登入，就無法守護。',
+        '這不是演習。',
+        'AI 使徒，已經在你身後。',
+        '沉默，就是放棄防禦。',
+        '防火牆還撐得住嗎？',
+        '點擊，坐進駕駛艙吧。',
+        'MAGI 系統正在等你接入。',
+        '現在逃走，明天誰來補洞？',
+        '只有這一次，別再觀望。',
+        '你用 AI 建的，別人正用 AI 拆。',
+        '答案，就在畫面背後。',
+        '全員注意：點下按鈕，立即迎戰。'
+      ];
+      let nudgeStopped = false;
+      let nudgeStarted = false;
+      let nudgeIdx = 0;
+      let nudgeTimers = [];
+
+      function clearNudgeTimers() {
+        while (nudgeTimers.length) clearTimeout(nudgeTimers.pop());
+      }
+      window.__stopEvaNudge = function () {
+        nudgeStopped = true;
+        clearNudgeTimers();
+        const el = document.getElementById('eva-nudge-toast');
+        if (el) {
+          el.classList.remove('show');
+          el.style.display = 'none';
+        }
+      };
+
+      function runNudgeCycle() {
+        if (nudgeStopped) return;
+        const toast = document.getElementById('eva-nudge-toast');
+        const txt = document.getElementById('eva-nudge-text');
+        if (!toast || !txt) return;
+        txt.textContent = EVA_NUDGE_LINES[nudgeIdx % EVA_NUDGE_LINES.length];
+        nudgeIdx++;
+        // 3s fade-in
+        toast.classList.add('show');
+        // After 3s fade-in + 5s steady hold = 8000ms -> start 3s fade-out
+        nudgeTimers.push(setTimeout(() => {
+          if (nudgeStopped) return;
+          toast.classList.remove('show');
+          // After 3s fade-out + 5s silent gap = 8000ms -> show next card
+          nudgeTimers.push(setTimeout(() => {
+            if (!nudgeStopped) runNudgeCycle();
+          }, 8000));
+        }, 8000));
+      }
+
+      function startNudgeCountdown() {
+        if (nudgeStarted || nudgeStopped) return;
+        nudgeStarted = true;
+        // Wait 5s after page finishes loading & is actually visible to user
+        nudgeTimers.push(setTimeout(() => {
+          if (!nudgeStopped) runNudgeCycle();
+        }, 5000));
+      }
+      window.__startEvaNudgeCountdown = startNudgeCountdown;
+
+      if (!prewarmHiddenMode) {
+        if (document.readyState === 'complete') startNudgeCountdown();
+        else window.addEventListener('load', startNudgeCountdown, { once: true });
+      }
 
       if (extBgmMode) {
         updateBootAudioHint();
@@ -1629,12 +1759,13 @@
         } catch (_) {}
       };
 
-      // When pre-warmed invisibly behind edm-E-eva-wall.html, wait for real click reveal before reporting view_splash!
+      // When pre-warmed invisibly behind edm-E-eva-wall.html, wait for real click reveal before reporting view_splash & starting 5s nudge!
       if (prewarmHiddenMode) {
         window.addEventListener('message', (ev) => {
           if (ev && ev.data && ev.data.type === 'eva-revealed') {
             window.__prewarmHidden = false;
             window.trackEvaEvent('view_splash', '啟動頁（使徒、侵入）');
+            if (window.__startEvaNudgeCountdown) window.__startEvaNudgeCountdown();
           }
         });
       } else if (isGhPages) {
@@ -4723,6 +4854,7 @@
     function launchCommandCenter() {
       launched = true;
       window.__pendingLaunch = false;
+      if (window.__stopEvaNudge) window.__stopEvaNudge();
       startUnit01GlbLoad(); // Ensure GLB download starts immediately if user clicked ultra-fast!
       document.getElementById('boot-splash').classList.add('hidden');
       // Stage 3 Favicon: live-swap browser tab icon from EVA-02 (Red) -> EVA-01 (Purple/Green)!

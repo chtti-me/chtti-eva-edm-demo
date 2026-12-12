@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="https://chtti-me.github.io/chtti-eva-edm-demo/assets/apple-touch-eva00.png?v=1">
   <link rel="preload" as="audio" href="https://chtti-me.github.io/chtti-eva-edm-demo/assets/decisive-battle.mp3?v=3" type="audio/mpeg" fetchpriority="high">
   <link rel="prefetch" href="https://chtti-me.github.io/chtti-eva-edm-demo/vendor/three.min.js" as="script">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <!--[if gte mso 9]>
   <xml>
     <o:OfficeDocumentSettings>
@@ -30,6 +31,57 @@
       .wrapper { width: 100% !important; max-width: 100% !important; }
       .fluid-img { width: 100% !important; height: auto !important; }
       .cta-btn { font-size: 17px !important; padding: 0 20px !important; }
+    }
+    #eva-wall-nudge {
+      position: fixed;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.97);
+      z-index: 500;
+      width: max-content;
+      max-width: min(92vw, 560px);
+      background: rgba(0, 0, 0, 0.94);
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.92), 0 0 28px rgba(0, 0, 0, 0.85);
+      padding: 14px 26px 11px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 3s ease, transform 3s ease;
+    }
+    #eva-wall-nudge.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+      pointer-events: auto;
+    }
+    #eva-wall-nudge .nudge-text {
+      font-family: 'EVA-Matisse-EB', 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'PMingLiU', serif;
+      font-weight: 900;
+      font-size: clamp(24px, 4.8vw, 40px);
+      line-height: 1.24;
+      color: #f7f7f7;
+      letter-spacing: -0.02em;
+      transform: scaleX(0.84);
+      transform-origin: center center;
+      display: inline-block;
+      white-space: nowrap;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.36), 0 0 22px rgba(255, 255, 255, 0.14);
+    }
+    #eva-wall-nudge .nudge-sub {
+      display: block;
+      margin-top: 4px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 2.2px;
+      color: rgba(255, 209, 76, 0.82);
+    }
+    @media only screen and (max-width: 640px) {
+      #eva-wall-nudge { top: 12%; padding: 11px 16px 9px; }
+      #eva-wall-nudge .nudge-text { font-size: clamp(20px, 6.4vw, 30px); white-space: normal; }
     }
   </style>
 </head>
@@ -109,6 +161,11 @@
     </tr>
   </table>
 
+  <a id="eva-wall-nudge" href="https://chtti-me.github.io/chtti-eva-edm-demo/" class="wall-enter" role="status" aria-live="polite">
+    <span class="nudge-text" id="eva-wall-nudge-text">你在害怕什麼？</span>
+    <span class="nudge-sub">▶ CLICK TO ENTER MAGI SYSTEM</span>
+  </a>
+
   <audio id="wall-bgm" preload="auto" loop playsinline>
     <source src="https://chtti-me.github.io/chtti-eva-edm-demo/assets/decisive-battle.mp3?v=3" type="audio/mpeg">
   </audio>
@@ -163,7 +220,63 @@
 
       window.addEventListener('load', function () {
         setTimeout(mountPrewarmFrame, 550);
+        startWallNudgeCountdown();
       });
+
+      const EVA_WALL_NUDGE_LINES = [
+        '你在害怕什麼？',
+        '為什麼還不點擊？',
+        '不能逃避。',
+        '還在猶豫什麼？',
+        '不登入，就無法守護。',
+        '這不是演習。',
+        'AI 使徒，已經在你身後。',
+        '沉默，就是放棄防禦。',
+        '防火牆還撐得住嗎？',
+        '點擊，坐進駕駛艙吧。',
+        'MAGI 系統正在等你接入。',
+        '現在逃走，明天誰來補洞？',
+        '只有這一次，別再觀望。',
+        '你用 AI 建的，別人正用 AI 拆。',
+        '答案，就在畫面背後。',
+        '全員注意：點下按鈕，立即迎戰。'
+      ];
+      let wallNudgeStopped = false;
+      let wallNudgeStarted = false;
+      let wallNudgeIdx = 0;
+      let wallNudgeTimers = [];
+
+      function stopWallNudge() {
+        wallNudgeStopped = true;
+        while (wallNudgeTimers.length) clearTimeout(wallNudgeTimers.pop());
+        const el = document.getElementById('eva-wall-nudge');
+        if (el) { el.classList.remove('show'); el.style.display = 'none'; }
+      }
+
+      function runWallNudgeCycle() {
+        if (wallNudgeStopped || entered) return;
+        const toast = document.getElementById('eva-wall-nudge');
+        const txt = document.getElementById('eva-wall-nudge-text');
+        if (!toast || !txt) return;
+        txt.textContent = EVA_WALL_NUDGE_LINES[wallNudgeIdx % EVA_WALL_NUDGE_LINES.length];
+        wallNudgeIdx++;
+        toast.classList.add('show');
+        wallNudgeTimers.push(setTimeout(function () {
+          if (wallNudgeStopped || entered) return;
+          toast.classList.remove('show');
+          wallNudgeTimers.push(setTimeout(function () {
+            if (!wallNudgeStopped && !entered) runWallNudgeCycle();
+          }, 8000));
+        }, 8000));
+      }
+
+      function startWallNudgeCountdown() {
+        if (wallNudgeStarted || wallNudgeStopped || entered) return;
+        wallNudgeStarted = true;
+        wallNudgeTimers.push(setTimeout(function () {
+          if (!wallNudgeStopped && !entered) runWallNudgeCycle();
+        }, 5000));
+      }
 
       window.addEventListener('message', function (ev) {
         if (!ev || !ev.data) return;
@@ -180,6 +293,7 @@
           e.preventDefault();
           if (entered) return;
           entered = true;
+          stopWallNudge();
 
           if (bgm) {
             bgm.volume = 0.92;
