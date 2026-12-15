@@ -118,6 +118,7 @@
     <span class="nudge-sub">▶ CLICK TO ENTER MAGI SYSTEM</span>
   </a>
 
+  <script src="../vendor/gsap.min.js" defer></script>
   <audio id="wall-bgm" preload="auto" loop playsinline>
     <source src="https://chtti-me.github.io/chtti-eva-edm-demo/assets/decisive-battle.mp3?v=3" type="audio/mpeg">
   </audio>
@@ -173,6 +174,13 @@
       window.addEventListener('load', function () {
         setTimeout(mountPrewarmFrame, 550);
         startWallNudgeCountdown();
+        const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (window.gsap && !rm) {
+          gsap.fromTo('.wrapper',
+            { scale: 0.975, y: 12, opacity: 0 },
+            { scale: 1, y: 0, opacity: 1, duration: 0.52, ease: 'power3.out', clearProps: 'transform,opacity' }
+          );
+        }
       });
 
       const EVA_WALL_NUDGE_LINES = [
@@ -197,9 +205,11 @@
       let wallNudgeStarted = false;
       let wallNudgeIdx = 0;
       let wallNudgeTimers = [];
+      let wallNudgeTl = null;
 
       function stopWallNudge() {
         wallNudgeStopped = true;
+        if (wallNudgeTl) { wallNudgeTl.kill(); wallNudgeTl = null; }
         while (wallNudgeTimers.length) clearTimeout(wallNudgeTimers.pop());
         const el = document.getElementById('eva-wall-nudge');
         if (el) { el.classList.remove('show'); el.style.display = 'none'; }
@@ -212,14 +222,36 @@
         if (!toast || !txt) return;
         txt.textContent = EVA_WALL_NUDGE_LINES[wallNudgeIdx % EVA_WALL_NUDGE_LINES.length];
         wallNudgeIdx++;
-        toast.classList.add('show');
-        wallNudgeTimers.push(setTimeout(function () {
-          if (wallNudgeStopped || entered) return;
-          toast.classList.remove('show');
+        const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (window.gsap && !rm) {
+          toast.style.transition = 'none';
+          toast.classList.add('show');
+          if (wallNudgeTl) wallNudgeTl.kill();
+          wallNudgeTl = gsap.timeline({
+            onComplete: function () {
+              if (wallNudgeStopped || entered) return;
+              toast.classList.remove('show');
+              wallNudgeTimers.push(setTimeout(function () {
+                if (!wallNudgeStopped && !entered) runWallNudgeCycle();
+              }, 5000));
+            }
+          });
+          wallNudgeTl
+            .fromTo(toast,
+              { xPercent: -50, scale: 1.07, autoAlpha: 0 },
+              { xPercent: -50, scale: 1.0, autoAlpha: 1, duration: 3.0, ease: 'power2.out' }, 0)
+            .to(toast,
+              { xPercent: -50, scale: 0.97, autoAlpha: 0, duration: 3.0, ease: 'power2.in' }, 8.0);
+        } else {
+          toast.classList.add('show');
           wallNudgeTimers.push(setTimeout(function () {
-            if (!wallNudgeStopped && !entered) runWallNudgeCycle();
+            if (wallNudgeStopped || entered) return;
+            toast.classList.remove('show');
+            wallNudgeTimers.push(setTimeout(function () {
+              if (!wallNudgeStopped && !entered) runWallNudgeCycle();
+            }, 8000));
           }, 8000));
-        }, 8000));
+        }
       }
 
       function startWallNudgeCountdown() {
@@ -260,8 +292,17 @@
 
           if (!frame) mountPrewarmFrame();
 
+          const rmClick = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (window.gsap && !rmClick) {
+            gsap.to('.wrapper', { scale: 1.04, opacity: 0, duration: 0.24, ease: 'power2.in', overwrite: 'auto' });
+          }
+
           if (frameReady) {
-            revealFrame();
+            if (window.gsap && !rmClick) {
+              setTimeout(revealFrame, 160);
+            } else {
+              revealFrame();
+            }
           } else {
             loaderOverlay = document.createElement('div');
             loaderOverlay.style.cssText = 'position:fixed;inset:0;z-index:9998;background:radial-gradient(circle at center,#24060b 0%,#050609 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ff4238;font-family:PMingLiU,serif;letter-spacing:3px;text-align:center;';

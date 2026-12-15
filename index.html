@@ -1708,7 +1708,18 @@
         const toast = document.getElementById('eva-nudge-toast');
         const txt = document.getElementById('eva-nudge-text');
         if (txt) txt.textContent = '初号機、発進！';
-        if (toast) toast.classList.add('show');
+        if (toast) {
+          toast.classList.add('show');
+          const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (window.gsap && !rm) {
+            gsap.killTweensOf(toast);
+            gsap.fromTo(
+              toast,
+              { scale: 1.16, autoAlpha: 0 },
+              { scale: 1, autoAlpha: 1, duration: 0.32, ease: 'expo.out', overwrite: 'auto' }
+            );
+          }
+        }
         // Show 「初号機、発進！」 briefly (1.9s total), then automatically launch straight into the 3D War-Room!
         nudgeTimers.push(setTimeout(() => {
           if (nudgeStopped) return;
@@ -1717,6 +1728,27 @@
           }
         }, 1900));
       }
+
+      let bootIntroPlayed = false;
+      function playBootSplashIntro() {
+        if (bootIntroPlayed || window.__pendingLaunch) return;
+        const splash = document.getElementById('boot-splash');
+        if (!splash || splash.classList.contains('hidden')) return;
+        const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (rm) { bootIntroPlayed = true; return; }
+        if (!window.gsap) { setTimeout(playBootSplashIntro, 40); return; }
+        bootIntroPlayed = true;
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.fromTo('#boot-kanji', { scale: 1.15, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.44, ease: 'expo.out', clearProps: 'transform' }, 0)
+          .fromTo('.boot-sub', { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.34, clearProps: 'transform' }, 0.14)
+          .fromTo('#boot-magi-red1, #boot-magi-red2, #boot-magi-grn3',
+            { scale: 0.86, autoAlpha: 0, transformOrigin: '50% 50%' },
+            { scale: 1, autoAlpha: 1, duration: 0.34, stagger: 0.08, ease: 'back.out(1.6)', clearProps: 'transform' }, 0.22)
+          .fromTo('.boot-course, #engage-btn, #boot-hint',
+            { y: 14, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.36, stagger: 0.07, clearProps: 'transform' }, 0.44);
+      }
+      window.__playBootSplashIntro = playBootSplashIntro;
 
       function startNudgeCountdown() {
         if (nudgeStarted || nudgeStopped) return;
@@ -1729,8 +1761,8 @@
       window.__startEvaNudgeCountdown = startNudgeCountdown;
 
       if (!prewarmHiddenMode) {
-        if (document.readyState === 'complete') startNudgeCountdown();
-        else window.addEventListener('load', startNudgeCountdown, { once: true });
+        if (document.readyState === 'complete') { startNudgeCountdown(); playBootSplashIntro(); }
+        else window.addEventListener('load', () => { startNudgeCountdown(); playBootSplashIntro(); }, { once: true });
       }
 
       if (extBgmMode) {
@@ -1794,6 +1826,7 @@
           if (ev && ev.data && ev.data.type === 'eva-revealed') {
             window.__prewarmHidden = false;
             window.trackEvaEvent('view_splash', '啟動頁（使徒、侵入）');
+            if (window.__playBootSplashIntro) window.__playBootSplashIntro();
             if (window.__startEvaNudgeCountdown) window.__startEvaNudgeCountdown();
           }
         });
@@ -2031,7 +2064,8 @@
     </div>
   </div>
 
-  <!-- Local Offline-Safe Three.js UMD + GLTFLoader (deferred so Boot Splash & MP3 BGM start in <0.15s!) -->
+  <!-- Local Offline-Safe GSAP 3 + Three.js UMD + GLTFLoader (deferred so Boot Splash & MP3 BGM start in <0.15s!) -->
+  <script src="vendor/gsap.min.js" defer></script>
   <script src="vendor/three.min.js" defer></script>
   <script src="vendor/GLTFLoader.js" defer></script>
   <script>
@@ -2135,8 +2169,11 @@
     //    81~200%: green | 201~400%: blinking bright red
     // =====================================================================
     let syncTimeout = null;
-    function setSyncRate(val) {
+    const syncCounter = { v: 128 };
+    function applySyncDisplay(v) {
+      const val = Math.round(v);
       const el = document.getElementById('sync-meter');
+      if (!el) return;
       el.textContent = `同步率 ${val}%`;
       el.classList.remove('sync-dark-red', 'sync-light-red', 'sync-yellow', 'sync-green', 'sync-bright-red');
       if (val <= 29) {
@@ -2149,6 +2186,26 @@
         el.classList.add('sync-green');
       } else {
         el.classList.add('sync-bright-red');
+      }
+    }
+    function setSyncRate(val, isBerserkSurge) {
+      const targetVal = Math.max(0, Math.min(400, Math.round(val)));
+      const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (window.gsap && !rm) {
+        gsap.to(syncCounter, {
+          v: targetVal,
+          duration: isBerserkSurge ? 1.15 : 0.62,
+          ease: isBerserkSurge ? 'expo.out' : 'power2.out',
+          snap: { v: 1 },
+          overwrite: 'auto',
+          onUpdate: () => applySyncDisplay(syncCounter.v)
+        });
+        if (isBerserkSurge) {
+          gsap.fromTo('#sync-meter', { scale: 1 }, { scale: 1.1, duration: 0.24, yoyo: true, repeat: 1, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform' });
+        }
+      } else {
+        syncCounter.v = targetVal;
+        applySyncDisplay(targetVal);
       }
     }
 
@@ -3073,6 +3130,14 @@
     const BERSERK_FLASH_DUR = 0.68;   // 0.68s radiant awakening burst finishing right as camera settles!
     const BERSERK_HALO_START = 0.86;  // Angelic Halo blooms seamlessly from the tail of the flash!
     let berserkPhase = 'idle';        // 'idle' | 'camera' | 'awakened'
+    let berserkTl = null;
+    const camShake = { amp: 0 };
+    const evaHaloPop = { scale: 1.0 };
+    function stopBerserkCutscene() {
+      if (berserkTl) { berserkTl.kill(); berserkTl = null; }
+      camShake.amp = 0;
+      if (berserkPhase === 'camera') berserkPhase = 'awakened';
+    }
     let berserkCamTimer = 0.0;
     let berserkElapsed = 0.0;
     const berserkCamFrom = { theta: 0, phi: 1.15, dist: 10, tx: 0, ty: 0, tz: 0 };
@@ -3873,7 +3938,7 @@
       Object.keys(fpsKeys).forEach(k => { fpsKeys[k] = false; });
       Object.keys(fpsPadHeld).forEach(k => { fpsPadHeld[k] = false; });
       manualIdleTimer = 0;
-      if (berserkPhase === 'camera') berserkPhase = 'awakened';
+      stopBerserkCutscene();
       applyAct(currentAct);
     }
 
@@ -3883,7 +3948,7 @@
       const startHold = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (berserkPhase === 'camera') berserkPhase = 'awakened';
+        stopBerserkCutscene();
         fpsPadHeld[dir] = true;
         btn.classList.add('held');
         manualIdleTimer = 14.0;
@@ -3909,7 +3974,7 @@
       if (/^(KeyW|KeyA|KeyS|KeyD|KeyQ|KeyE|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight)$/.test(code)) {
         if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
         fpsKeys[code] = true;
-        if (berserkPhase === 'camera') berserkPhase = 'awakened';
+        stopBerserkCutscene();
         manualIdleTimer = 14.0;
       }
     });
@@ -3929,7 +3994,7 @@
       dragging = true;
       panMode = (e.button === 2 || e.button === 1 || e.shiftKey);
       // Allow manual orbit/pan immediately if user interacts during a cutscene
-      if (berserkPhase === 'camera') berserkPhase = 'awakened';
+      stopBerserkCutscene();
       prevX = downX = e.clientX;
       prevY = downY = e.clientY;
       manualIdleTimer = 14.0;
@@ -4048,6 +4113,14 @@
       document.getElementById('story-box').style.borderColor = a.color;
       document.getElementById('story-box').style.borderLeftColor = a.color;
 
+      const rmAct = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (launched && window.gsap && !rmAct) {
+        gsap.fromTo('#story-shout, #story-sub, #story-desc',
+          { y: 7, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.28, stagger: 0.04, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform,opacity' }
+        );
+      }
+
       document.querySelectorAll('.act-tab').forEach((el, i) => el.classList.toggle('active', i === idx));
 
       document.getElementById('magi-hdr').textContent = berserkMode ? 'MAGI // FULL DEFENSE' : a.magiHdr;
@@ -4071,7 +4144,7 @@
 
     function jumpToAct(idx) {
       manualIdleTimer = 0;
-      if (berserkPhase === 'camera') berserkPhase = 'awakened';
+      stopBerserkCutscene();
       applyAct(idx);
     }
 
@@ -4145,27 +4218,80 @@
         }
 
         alertLight.color.setHex(0x8b3cf0);
-        unit01Light.intensity = 4.2;
         evaHeroLight.color.setHex(0xffe9c8); // Warm champagne-gold key glow highlighting luxury metallic shift!
-        evaHeroLight.intensity = 40;
-        evaGreenRim.intensity = 26;
         atRings.forEach(r => r.material.emissive.setHex(0x28ff4c));
         dustMat.color.setHex(0x3ee85c);
         document.getElementById('pill-c2').textContent = '★ 初號機暴走！A.T. 絕對領域全展開！';
         document.getElementById('pill-c2').className = 't-line green';
-        setSyncRate(280 + Math.floor(Math.random() * 121));
+        // Dramatic GSAP Sync Rate Surge straight to 400%!
+        setSyncRate(400, true);
         syncMagiHudForBerserk(); // Update MAGI HUD WITHOUT overwriting our hero cutscene camera!
+
+        // GSAP Cinema Timeline directly driving Three.js camera glide + Awakening impact shake + lighting + Halo pop!
+        if (berserkTl) { berserkTl.kill(); berserkTl = null; }
+        const rmB = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (window.gsap && !rmB) {
+          evaHaloPop.scale = 0.78;
+          berserkTl = gsap.timeline({
+            onComplete: () => {
+              if (berserkPhase === 'camera') berserkPhase = 'awakened';
+              camShake.amp = 0;
+              berserkTl = null;
+            }
+          });
+          berserkTl
+            .to(camState, {
+              theta: berserkCamTo.theta,
+              phi: berserkCamTo.phi,
+              dist: berserkCamTo.dist,
+              tx: berserkCamTo.tx,
+              ty: berserkCamTo.ty,
+              tz: berserkCamTo.tz,
+              duration: 1.05,
+              ease: 'power3.inOut',
+              onUpdate: () => {
+                camState.targetTheta = camState.theta;
+                camState.targetPhi = camState.phi;
+                camState.targetDist = camState.dist;
+                camState.ttx = camState.tx;
+                camState.tty = camState.ty;
+                camState.ttz = camState.tz;
+              }
+            }, 0)
+            .to(unit01Light, { intensity: 4.4, duration: 0.9, ease: 'power2.out' }, 0)
+            .to(evaHeroLight, { intensity: 42, duration: 1.0, ease: 'power2.out' }, 0)
+            .to(evaGreenRim, { intensity: 28, duration: 1.0, ease: 'power2.out' }, 0)
+            // Subtle cinematic camera impact tremor right as Awakening flash peaks!
+            .to(camShake, { amp: 0.14, duration: 0.14, ease: 'power2.out' }, 0.42)
+            .to(camShake, { amp: 0, duration: 0.42, ease: 'power2.inOut' }, 0.56)
+            // Elastic Halo bloom pop right as Halo ignites out of the flash tail!
+            .to(evaHaloPop, { scale: 1.0, duration: 0.48, ease: 'back.out(1.8)' }, 0.86);
+        } else {
+          unit01Light.intensity = 4.2;
+          evaHeroLight.intensity = 40;
+          evaGreenRim.intensity = 26;
+          evaHaloPop.scale = 1.0;
+        }
       } else {
+        if (berserkTl) { berserkTl.kill(); berserkTl = null; }
+        camShake.amp = 0;
+        evaHaloPop.scale = 1.0;
         berserkPhase = 'idle';
         berserkCamTimer = 0.0;
         berserkElapsed = 0.0;
         evaBodyFlashGroup.visible = false;
         evaBodyFlashLight.intensity = 0;
         alertLight.color.setHex(0xff1e18);
-        unit01Light.intensity = 1.6;
+        if (window.gsap) {
+          gsap.to(unit01Light, { intensity: 1.6, duration: 0.5, overwrite: 'auto' });
+          gsap.to(evaHeroLight, { intensity: 28, duration: 0.5, overwrite: 'auto' });
+          gsap.to(evaGreenRim, { intensity: 15, duration: 0.5, overwrite: 'auto' });
+        } else {
+          unit01Light.intensity = 1.6;
+          evaHeroLight.intensity = 28;
+          evaGreenRim.intensity = 15;
+        }
         evaHeroLight.color.setHex(0xdcc4ff);
-        evaHeroLight.intensity = 28;
-        evaGreenRim.intensity = 15;
         atRings.forEach(r => r.material.emissive.setHex(0xff6e00));
         dustMat.color.setHex(0xff8c24);
         document.getElementById('pill-c2').textContent = '▲ [C2] 雷天使型 AI 使徒・雷射轟擊中';
@@ -4179,10 +4305,38 @@
     }
 
     function openSyllabus() {
-      document.getElementById('syllabus-modal').classList.add('open');
+      const modal = document.getElementById('syllabus-modal');
+      modal.classList.add('open');
+      const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (window.gsap && !rm) {
+        const card = modal.querySelector('.modal-card');
+        const items = modal.querySelectorAll('.day-block, .unit-item');
+        gsap.killTweensOf([modal, card, items]);
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.fromTo(modal, { opacity: 0 }, { opacity: 1, duration: 0.22 }, 0)
+          .fromTo(card, { scale: 0.94, y: 18, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.32, clearProps: 'transform,opacity' }, 0.03)
+          .fromTo(items, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, stagger: 0.035, clearProps: 'transform,opacity' }, 0.12);
+      }
       if (window.trackEvaEvent) window.trackEvaEvent('open_syllabus', '查看課程大綱');
     }
-    function closeSyllabus() { document.getElementById('syllabus-modal').classList.remove('open'); }
+    function closeSyllabus() {
+      const modal = document.getElementById('syllabus-modal');
+      if (!modal.classList.contains('open')) return;
+      const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (window.gsap && !rm) {
+        const card = modal.querySelector('.modal-card');
+        gsap.timeline({
+          onComplete: () => {
+            modal.classList.remove('open');
+            gsap.set([modal, card], { clearProps: 'all' });
+          }
+        })
+        .to(card, { scale: 0.96, y: 10, opacity: 0, duration: 0.18, ease: 'power2.in' }, 0)
+        .to(modal, { opacity: 0, duration: 0.2, ease: 'power2.in' }, 0);
+      } else {
+        modal.classList.remove('open');
+      }
+    }
 
     function swapEvaFavicon(unit) {
       try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'eva-favicon', unit }, '*'); } catch (_) {}
@@ -4880,12 +5034,59 @@
       }
     }
 
+    function playHudBootSequence() {
+      if (!window.gsap) return;
+      const mm = gsap.matchMedia();
+      mm.add(
+        {
+          isDesktop: '(min-width: 821px)',
+          isMobile: '(max-width: 820px)',
+          reduceMotion: '(prefers-reduced-motion: reduce)'
+        },
+        (context) => {
+          const { isDesktop, reduceMotion } = context.conditions;
+          if (reduceMotion) return;
+          const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+          tl.fromTo('.title-cluster',
+            { x: isDesktop ? -24 : 0, y: isDesktop ? 0 : -12, opacity: 0 },
+            { x: 0, y: 0, opacity: 1, duration: 0.44, clearProps: 'transform,opacity' }, 0.08)
+            .fromTo('#eva-topright-alert',
+              { x: isDesktop ? 24 : 0, y: isDesktop ? 0 : -10, opacity: 0 },
+              { x: 0, y: 0, opacity: 1, duration: 0.42, clearProps: 'transform,opacity' }, 0.14)
+            .fromTo('#magi-box, #story-box, .action-box',
+              { y: isDesktop ? 26 : 16, opacity: 0 },
+              { y: 0, opacity: 1, duration: 0.46, stagger: 0.07, clearProps: 'transform,opacity' }, 0.18);
+        }
+      );
+    }
+
     function launchCommandCenter() {
+      if (launched) return;
       launched = true;
       window.__pendingLaunch = false;
       if (window.__stopEvaNudge) window.__stopEvaNudge();
       startUnit01GlbLoad(); // Ensure GLB download starts immediately if user clicked ultra-fast!
-      document.getElementById('boot-splash').classList.add('hidden');
+
+      const splash = document.getElementById('boot-splash');
+      const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (splash && !splash.classList.contains('hidden')) {
+        if (window.gsap && !rm) {
+          gsap.to(splash, {
+            scale: 1.07,
+            autoAlpha: 0,
+            duration: 0.40,
+            ease: 'power3.in',
+            overwrite: 'auto',
+            onComplete: () => {
+              splash.classList.add('hidden');
+              gsap.set(splash, { clearProps: 'transform,opacity,visibility' });
+            }
+          });
+        } else {
+          splash.classList.add('hidden');
+        }
+      }
+
       // Start Berserk button golden shimmer clock fresh on War-Room entry (first flare at 2.5s, then every 7s)
       const bBtn = document.getElementById('btn-berserk');
       if (bBtn) bBtn.classList.add('gold-cue');
@@ -4899,6 +5100,7 @@
       setSyncRate(Math.floor(Math.random() * 401));
       scheduleNextSync();
       applyAct(0);
+      playHudBootSequence();
       if (window.trackEvaEvent) window.trackEvaEvent('enter_magi', '3D MAGI 戰情室');
     }
 
@@ -4954,18 +5156,20 @@
       if (launched) {
         if (berserkMode) berserkElapsed += dt;
         if (berserkPhase === 'camera') {
-          // 1.0s Silky Cubic Ease-In-Out Camera Glide toward Unit-01 (Awakening pose, levitation & flash run IN PARALLEL!)
-          berserkCamTimer += dt;
-          const u = Math.min(1.0, berserkCamTimer / BERSERK_CAM_DUR);
-          const e = u < 0.5 ? (4 * u * u * u) : (1 - Math.pow(-2 * u + 2, 3) / 2);
-          camState.theta = camState.targetTheta = berserkCamFrom.theta + (berserkCamTo.theta - berserkCamFrom.theta) * e;
-          camState.phi   = camState.targetPhi   = berserkCamFrom.phi   + (berserkCamTo.phi   - berserkCamFrom.phi)   * e;
-          camState.dist  = camState.targetDist  = berserkCamFrom.dist  + (berserkCamTo.dist  - berserkCamFrom.dist)  * e;
-          camState.tx    = camState.ttx         = berserkCamFrom.tx    + (berserkCamTo.tx    - berserkCamFrom.tx)    * e;
-          camState.ty    = camState.tty         = berserkCamFrom.ty    + (berserkCamTo.ty    - berserkCamFrom.ty)    * e;
-          camState.tz    = camState.ttz         = berserkCamFrom.tz    + (berserkCamTo.tz    - berserkCamFrom.tz)    * e;
-          if (u >= 1.0) {
-            berserkPhase = 'awakened';
+          if (!berserkTl) {
+            // Fallback cubic glide if reduced-motion or GSAP unavailable
+            berserkCamTimer += dt;
+            const u = Math.min(1.0, berserkCamTimer / BERSERK_CAM_DUR);
+            const e = u < 0.5 ? (4 * u * u * u) : (1 - Math.pow(-2 * u + 2, 3) / 2);
+            camState.theta = camState.targetTheta = berserkCamFrom.theta + (berserkCamTo.theta - berserkCamFrom.theta) * e;
+            camState.phi   = camState.targetPhi   = berserkCamFrom.phi   + (berserkCamTo.phi   - berserkCamFrom.phi)   * e;
+            camState.dist  = camState.targetDist  = berserkCamFrom.dist  + (berserkCamTo.dist  - berserkCamFrom.dist)  * e;
+            camState.tx    = camState.ttx         = berserkCamFrom.tx    + (berserkCamTo.tx    - berserkCamFrom.tx)    * e;
+            camState.ty    = camState.tty         = berserkCamFrom.ty    + (berserkCamTo.ty    - berserkCamFrom.ty)    * e;
+            camState.tz    = camState.ttz         = berserkCamFrom.tz    + (berserkCamTo.tz    - berserkCamFrom.tz)    * e;
+            if (u >= 1.0) {
+              berserkPhase = 'awakened';
+            }
           }
         } else if (manualIdleTimer > 0) {
           manualIdleTimer = Math.max(0, manualIdleTimer - dt);
@@ -5021,9 +5225,11 @@
         camState.tz += (camState.ttz - camState.tz) * lerpK;
       }
 
+      const shakeX = camShake.amp > 0.001 ? Math.sin(elapsed * 58.0) * camShake.amp : 0;
+      const shakeY = camShake.amp > 0.001 ? Math.cos(elapsed * 73.0) * camShake.amp * 0.72 : 0;
       camera.position.set(
-        camState.tx + camState.dist * Math.sin(camState.phi) * Math.sin(camState.theta),
-        camState.ty + camState.dist * Math.cos(camState.phi),
+        camState.tx + camState.dist * Math.sin(camState.phi) * Math.sin(camState.theta) + shakeX,
+        camState.ty + camState.dist * Math.cos(camState.phi) + shakeY,
         camState.tz + camState.dist * Math.sin(camState.phi) * Math.cos(camState.theta)
       );
       camera.lookAt(camState.tx, camState.ty, camState.tz);
@@ -5260,7 +5466,7 @@
           evaHaloGroup.position.y = 3.40 + evaFloatOffset + Math.sin(elapsed * 2.6) * 0.03;
         }
         const haloPulse = 0.97 + 0.04 * Math.sin(elapsed * 5.2);
-        const expandScale = (0.35 + 0.65 * evaHaloAlpha) * haloPulse;
+        const expandScale = (0.35 + 0.65 * evaHaloAlpha) * haloPulse * evaHaloPop.scale;
         evaHaloGroup.scale.setScalar(expandScale);
         haloGlowDisc.rotation.z = elapsed * 0.55;
         haloOuterRing.rotation.z = -elapsed * 0.85;
